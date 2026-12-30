@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>TantuUI Maps Studio</title>
+</head>
+<body class="studio">
+  <div id="map"></div>
+
+  <aside id="panel" aria-label="Studio controls">
+    <header class="panel-head">
+      <div class="brand"><span class="logo" aria-hidden="true"></span><div><b>TantuUI Maps</b><small>Studio</small></div></div>
+      <span><a class="link" href="/props.html">Props</a><a class="link" href="/vanilla.html">Basic demos</a></span>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+    <div class="panel-body" id="panel-body"></div>
+  </aside>
+
+  <button id="collapse" class="fab" type="button" aria-label="Hide panel" aria-expanded="true"></button>
+
+  <div id="topright">
+    <button id="search" class="pill" type="button" aria-label="Search and commands"></button>
+    <button id="theme" class="pill icon" type="button" aria-label="Toggle dark mode"></button>
+    <button id="help" class="pill icon" type="button" aria-label="Keyboard shortcuts"></button>
+  </div>
+
+  <div id="readout" aria-live="off"></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="overlay" hidden></div>
+  <script type="module" src="/studio.ts"></script>
+</body>
+</html>

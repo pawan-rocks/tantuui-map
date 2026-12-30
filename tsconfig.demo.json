@@ -1,0 +1,69 @@
+{
+ "compilerOptions": {
+  "target": "ES2022",
+  "module": "ESNext",
+  "moduleResolution": "bundler",
+  "lib": [
+   "ES2022",
+   "DOM",
+   "DOM.Iterable"
+  ],
+  "strict": true,
+  "skipLibCheck": true,
+  "noEmit": true,
+  "baseUrl": ".",
+  "paths": {
+   "@tantuui/maps": [
+    "src/index.ts"
+   ],
+   "@tantuui/maps/core": [
+    "src/core.ts"
+   ],
+   "@tantuui/maps/draw": [
+    "src/draw/index.ts"
+   ],
+   "@tantuui/maps/tracking": [
+    "src/tracking/index.ts"
+   ],
+   "@tantuui/maps/layers": [
+    "src/layers/index.ts"
+   ],
+   "@tantuui/maps/geo": [
+    "src/geo/index.ts"
+   ],
+   "@tantuui/maps/maps.css": [
+    "demo/css.d.ts"
+   ],
+   "@tantuui/maps/react": [
+    "frameworks/react/src/index.ts"
+   ],
+   "@tantuui/maps/vue": [
+    "frameworks/vue/src/index.ts"
+   ],
+   "@tantuui/maps/controls": [
+    "src/controls/index.ts"
+   ],
+   "@tantuui/maps/services": [
+    "src/services/index.ts"
+   ],
+   "@tantuui/maps/india": [
+    "src/india/index.ts"
+   ]
+  },
+  "jsx": "react-jsx",
+  "types": []
+ },
+ "include": [
+  "demo/checks.ts",
+  "demo/studio.ts",
+  "demo/addons.ts",
+  "demo/vanilla.ts",
+  "demo/react.tsx",
+  "demo/vue.ts",
+  "demo/tools.ts",
+  "demo/india.ts",
+  "demo/props.ts",
+  "demo/india-bind.tsx",
+  "demo/ui.ts"
+ ]
+}
