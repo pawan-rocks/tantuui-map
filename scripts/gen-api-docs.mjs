@@ -238,6 +238,8 @@ const VARS = [
     ["--tui-inset-left", "12px", "Space kept free on the left (for a side panel); controls and the zoom buttons move over."],
     ["--tui-inset-right", "12px", "Space kept free on the right."],
     ["--tui-inset-top-right", "12px", "Space kept free at the top of the right corner."],
+    ["--tui-toolbar-inset-left", "0px", "Space on the left that the drawing toolbar keeps clear (for a side panel and the zoom buttons)."],
+    ["--tui-toolbar-inset-right", "0px", "Space on the right that the drawing toolbar keeps clear (for search boxes). The toolbar is centered between this and `--tui-toolbar-inset-left`, and its buttons wrap when the space is narrow."],
   ]],
 ];
 const cssNames = new Set([...readFileSync("src/styles/maps.css", "utf8").matchAll(/(--tui-[a-z0-9-]+)/g)].map((m) => m[1]));

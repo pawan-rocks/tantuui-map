@@ -12,7 +12,7 @@ body.studio[data-theme="dark"] { --bg: #0b1020; --surface: rgba(17,24,39,.78); -
 body.studio { margin: 0; height: 100vh; overflow: hidden; font: 14px/1.45 var(--font); color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#map { position: absolute; inset: 0; --tui-inset-left: 396px; --tui-inset-top-right: 60px; }
+#map { position: absolute; inset: 0; --tui-inset-left: 396px; --tui-toolbar-inset-left: 444px; --tui-toolbar-inset-right: 372px; --tui-inset-top-right: 60px; }
 #map.tui-map { min-height: 0; --tui-map-primary: var(--accent); }
 svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -98,7 +98,7 @@ input[type="range"] { flex: 1; min-width: 80px; accent-color: var(--accent); }
   #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 48vh; } #panel.collapsed { transform: translateY(calc(100% + 24px)); }
   .tui-draw-toolbar--top-center { top: 58px; } .tui-tool { width: 32px; height: 32px; } .tui-draw-bar { padding: 3px; }
   #map .tui-controls { top: auto; bottom: calc(48vh + 22px); } #map .tui-scale { bottom: calc(48vh + 22px); left: 58px; }
-  .fab { display: none; } #map { --tui-inset-left: 12px; } #search { min-width: 0; } #search span, #search kbd { display: none; } #readout { bottom: calc(48vh + 22px); }
+  .fab { display: none; } #map { --tui-inset-left: 12px; --tui-toolbar-inset-left: 12px; --tui-toolbar-inset-right: 12px; } #search { min-width: 0; } #search span, #search kbd { display: none; } #readout { bottom: calc(48vh + 22px); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
 

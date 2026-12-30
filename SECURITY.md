@@ -19,7 +19,7 @@ Only the latest release of `@tantuui/maps` gets security fixes while the package
 
 | Risk | Control |
 |---|---|
-| A bad version of a dependency | The package has two runtime dependencies (`polygon-clipping` and its two small helpers). Every dependency is pinned to an exact version, and the lockfile pins the rest with integrity hashes. Dependabot proposes updates; the dependency review blocks known-vulnerable or disallowed-license changes. |
+| A bad version of a dependency | The package has no runtime dependencies. Every development dependency is pinned to an exact version, and the lockfile pins the rest with integrity hashes. `npm audit` runs before every release and blocks it on a known advisory. |
 | Install scripts | `.npmrc` sets `ignore-scripts=true`; CI installs with `npm ci --ignore-scripts`. The published package has no scripts. |
 | A tampered build | npm publishes with provenance (`--provenance`), so a release is linked to the commit and workflow that built it. Workflows use the least permissions and every action is pinned to a commit SHA. |
 | A bad data download | `scripts/data-sources.json` pins each data source to a commit and a SHA-256; the build scripts refuse a file that does not match. The generated data is committed and reviewed as code. |

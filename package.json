@@ -1,7 +1,7 @@
 {
   "name": "maps",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.0.2",
   "description": "TantuUI Maps: a framework-agnostic map engine in plain TypeScript with React, Vue, Angular and vanilla JS bindings in one package.",
   "author": "tantuui",
   "license": "MIT",
@@ -52,6 +52,7 @@
     "globals": "17.15.1",
     "jsdom": "31.3.0",
     "mapshaper": "0.8.39",
+    "polygon-clipping": "0.15.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rxjs": "7.8.2",
@@ -80,9 +81,6 @@
     "@angular/core": {
       "optional": true
     }
-  },
-  "dependencies": {
-    "polygon-clipping": "0.15.7"
   },
   "engines": {
     "node": ">=20.19.0"

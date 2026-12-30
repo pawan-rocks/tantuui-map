@@ -37,6 +37,7 @@ collapse.onclick = () => {
   collapse.setAttribute("aria-expanded", String(!hidden));
   collapse.setAttribute("aria-label", hidden ? "Show panel" : "Hide panel");
   mapEl.style.setProperty("--tui-inset-left", hidden ? "12px" : "396px");
+  mapEl.style.setProperty("--tui-toolbar-inset-left", hidden ? "60px" : "444px");
 };
 
 // ================================================================ tabs
@@ -140,12 +141,12 @@ let drawing: Drawing;
   const sample = () => {
     const r = drawing.importGeoJSON({ type: "FeatureCollection", features: [
       { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[77.15, 28.66], [77.25, 28.66], [77.27, 28.60], [77.21, 28.56], [77.15, 28.60], [77.15, 28.66]], [[77.19, 28.63], [77.22, 28.63], [77.22, 28.60], [77.19, 28.60], [77.19, 28.63]]] } },
-      { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: [[[[77.28, 28.70], [77.33, 28.70], [77.33, 28.66], [77.28, 28.66], [77.28, 28.70]]], [[[77.29, 28.64], [77.34, 28.64], [77.315, 28.60], [77.29, 28.64]]]] } },
+      { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: [[[[77.28, 28.70], [77.33, 28.70], [77.33, 28.66], [77.28, 28.66], [77.28, 28.70]], [[77.295, 28.69], [77.315, 28.69], [77.315, 28.675], [77.295, 28.675], [77.295, 28.69]]], [[[77.29, 28.64], [77.34, 28.64], [77.315, 28.60], [77.29, 28.64]]]] } },
       { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[77.05, 28.62], [77.12, 28.55], [77.05, 28.55], [77.12, 28.62], [77.05, 28.62]]] } },
       { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: [[[77.10, 28.51], [77.16, 28.53], [77.22, 28.52]], [[77.24, 28.52], [77.30, 28.54]]] } },
     ] });
     void r;
-    toast("Added a polygon with a hole, a multi-polygon, a crossing polygon and a multi-line. Select one and try \u201cAdd hole\u201d, \u201cFix crossings\u201d or Shift+click two areas to merge.");
+    toast("Added a polygon with a hole, a multi-polygon whose first part is a donut, a crossing polygon and a multi-line. Select one and try \u201cAdd hole\u201d, \u201cFix crossings\u201d or Shift+click two areas to merge.");
   };
   root.append(
     card(null, note("Use the toolbar on the map. Select a shape to reshape it: drag a handle, drag a small dot to add a point, drag the body to move it. Everything is undoable.")),
