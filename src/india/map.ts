@@ -8,12 +8,19 @@ export interface IndiaMapOptions extends IndiaLayerOptions {
   container: HTMLElement | string;
   /** A street map under the regions: a preset name ("osm", "topo", "satellite") or your own config. Default: none (a plain chart). */
   tiles?: string | TileProviderConfig;
+  /** Starting center (default [22.5, 80]). */
   center?: LatLng;
+  /** Starting zoom (default 4.5). */
   zoom?: number;
+  /** Lowest zoom (default 3). */
   minZoom?: number;
+  /** Highest zoom (default 19). */
   maxZoom?: number;
+  /** "greedy" (default) or "cooperative" (the wheel zooms only with Ctrl or Cmd). */
   gestureHandling?: "greedy" | "cooperative";
+  /** Show the scale bar (default: only when there are tiles). */
   scaleControl?: boolean;
+  /** Show the tile credit (default: only when there are tiles). */
   attributionControl?: boolean;
 }
 export interface IndiaMap { readonly map: TantuMap; readonly layer: IndiaLayer; destroy(): void }

@@ -7,14 +7,18 @@ import { assertLatLng } from "./validate.js";
 export interface CreateMapOptions extends MapOptions {
   /** An element or a CSS selector */
   container: HTMLElement | string;
+  /** A tile layer to add at creation: a preset name ("osm", "topo", "satellite") or your own TileProviderConfig. Leave it out for a map without tiles. */
   tiles?: string | TileProviderConfig;
   /** Replace the default engine */
   engine?: MapEngineAdapter;
 }
 
 export interface MarkerInput extends Pick<MarkerProperties, "icon" | "label" | "tooltip" | "draggable" | "opacity" | "zIndex" | "animation" | "className"> {
+  /** Unique id of the marker. */
   id: FeatureId;
+  /** Where it is, as [latitude, longitude]. */
   position: LatLng;
+  /** Content opened when the marker is clicked: text, or an element you built. */
   popup?: { content: PopupContent };
   /** Any other data to keep on the feature */
   properties?: Record<string, unknown>;
@@ -32,7 +36,7 @@ export interface TantuMap extends MapController {
 export function createMap(options: CreateMapOptions): TantuMap {
   const { container, engine, ...rest } = options;
   const el = typeof container === "string" ? document.querySelector<HTMLElement>(container) : container;
-  if (!el) throw new MapError("INVALID_OPTIONS", `map container not found: ${String(container)}`);
+  if (!el) throw new MapError("INVALID_OPTIONS", `map container not found: ${typeof container === "string" ? container : "(element)"}`);
   const controller = createController({ ...rest, container: el, engine: engine ?? new TuiMapEngine() });
   const marker: TantuMap["marker"] = {
     add({ id, position, popup, properties, ...look }) {
@@ -46,5 +50,5 @@ export function createMap(options: CreateMapOptions): TantuMap {
     },
     remove: (id) => controller.features.remove(id),
   };
-  return Object.assign(Object.create(controller) as MapController, { marker }) as TantuMap;
+  return Object.assign(Object.create(controller) as MapController, { marker });
 }

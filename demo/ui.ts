@@ -5,7 +5,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
   const el = document.createElement(tag);
   const { class: cls, ...rest } = props as Record<string, unknown>;
   if (cls) el.className = cls as string;
-  Object.assign(el, rest);
+  // aria-* and data-* are attributes, not properties
+  for (const [k, v] of Object.entries(rest)) { if (/^(aria|data)-/.test(k)) el.setAttribute(k, String(v)); else (el as unknown as Record<string, unknown>)[k] = v; }
   for (const k of kids) if (k) el.append(k);
   return el;
 }
@@ -38,7 +39,7 @@ export const sw = (label: string, input: HTMLInputElement) => h("label", { class
 export const seg = (opts: [string, string][], value: string, on: (v: string) => void) => {
   const root = h("div", { class: "seg", role: "group" });
   const sync = (v: string) => root.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
-  for (const [v, label] of opts) root.append(h("button", { type: "button", textContent: label, onclick: () => { sync(v); on(v); } }, null)), (root.lastElementChild as HTMLElement).dataset.v = v;
+  for (const [v, label] of opts) { root.append(h("button", { type: "button", textContent: label, onclick: () => { sync(v); on(v); } }, null)); (root.lastElementChild as HTMLElement).dataset.v = v; }
   sync(value);
   return Object.assign(root, { set: sync });
 };

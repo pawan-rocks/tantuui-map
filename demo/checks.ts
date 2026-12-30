@@ -162,7 +162,6 @@ export const CHECKS: Check[] = [
   } },
   { id: "buttons", group: "Map", name: "Zoom buttons (+ / \u2212) and limits", async run(c) {
     const { el, map } = c.mount({ maxZoom: 13 });
-    const z0 = map.view.getZoom();
     el.querySelector<HTMLElement>('[aria-label="Zoom in"]')!.click();
     await until(() => map.view.getZoom() >= 13 - 1e-6, 2000, "zoom in");
     assert(el.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!.disabled, "zoom in should disable at max");
@@ -926,21 +925,17 @@ export const CHECKS: Check[] = [
     key(input, "Enter"); await until(() => layer.selected?.district?.name === "Jaipur", 3000, "Jaipur district");
     return `${n.states} + ${n.unionTerritories} UTs, ${n.districts} districts`;
   } },
-  { id: "india-pincodes", group: "India", name: "Pincode areas load from the per-state files and draw with borders and numbers", async run(c) {
-    const { el, map } = c.mount();
-    let probe: Response;
-    try { probe = await fetch("/india-pincodes/KL.json"); } catch { return skip("the pincode files are not served here"); }
-    if (!probe.ok) return skip("the pincode files are not served here");
-    const layer = createIndiaLayer(map, { legend: false, panel: false, fit: false, pincodes: { baseUrl: "/india-pincodes", minZoom: 9 } });
-    map.view.setView([9.9816, 76.2999], 12, { animate: false });
-    await until(() => layer.counts().pincodes > 100, 8000, "the Kerala pincode areas");
+  { id: "india-pincodes", group: "India", name: "Pincode areas come from the library itself: borders and numbers, no URL, no hosting", async run(c) {
+    const { el, map } = c.mount({ center: [9.9816, 76.2999], zoom: 12 });
+    const layer = createIndiaLayer(map, { legend: false, panel: false, fit: false, pincodes: true });
+    await until(() => !!map.features.get("india-p-682001"), 15000, "the Kerala pincode areas");
     assert(layer.level === "pincodes" && el.classList.contains("tui-india--pincodes"), "pincode level");
     const pins = el.querySelectorAll(".tui-india-pincode");
     assert(pins.length > 100, `${pins.length} areas`);
-    assert(getComputedStyle(pins[0]!.querySelector("path")!).strokeWidth === "0.5px" || parseFloat(getComputedStyle(pins[0]!.querySelector("path")!).strokeWidth) > 0, "pincode border");
+    assert(parseFloat(getComputedStyle(pins[0]!.querySelector("path")!).strokeWidth) > 0, "pincode border");
     await sleep(120);
     const shown = el.querySelectorAll(".tui-india-label--pincode:not([hidden])").length;
-    assert(shown > 3, `pincode numbers: ${shown} of ${el.querySelectorAll(".tui-india-label--pincode").length} shown, level ${layer.level}, zoom ${map.view.getZoom()}, size ${JSON.stringify(map.surface!.getSize())}, host hidden ${(el.querySelector('.tui-india-labels') as HTMLElement | null)?.hidden}, host rect ${JSON.stringify(rect(el.querySelector('.tui-india-labels')!))}, first ${(el.querySelector('.tui-india-label--pincode') as HTMLElement).outerHTML}`);
+    assert(shown > 3, `pincode numbers: ${shown} of ${el.querySelectorAll(".tui-india-label--pincode").length} shown, level ${layer.level}, zoom ${map.view.getZoom()}`);
     const found = await layer.search("682001");
     assert(found[0]?.kind === "pincode", "pincode search");
     const info = await layer.selectPincode("682001", { animate: false });
@@ -948,6 +943,67 @@ export const CHECKS: Check[] = [
     map.view.setZoom(6, { animate: false }); await sleep(100);
     assert(layer.level !== "pincodes" && getComputedStyle(el.querySelector(".tui-india-pincode")!).visibility === "hidden", "pincodes hide when zoomed out");
     return `${pins.length} pincode areas in Kerala`;
+  } },
+  { id: "india-borders", group: "India", name: "Borders at every level: district lines on the state map, pincode lines on the district map", async run(c) {
+    const { el, map } = c.mount({ center: [9.9816, 76.2999], zoom: 5 });
+    const layer = createIndiaLayer(map, { legend: false, panel: false, fit: false });
+    const d = () => getComputedStyle(el.querySelector('g[data-id="india-d-KL-idukki"]')!);
+    assert(d().visibility === "hidden", "districts are hidden on the state map by default");
+    layer.setBorders({ districts: true }); await sleep(300);
+    assert(d().visibility === "visible" && d().opacity === "1" && getComputedStyle(el.querySelector('g[data-id="india-d-KL-idukki"] path')!).fillOpacity === "0", "district outlines (no fill) on the state map");
+    assert(parseFloat(getComputedStyle(el.querySelector('g[data-id="india-d-KL-idukki"] path')!).strokeWidth) > 0, "outline width");
+    assert(d().pointerEvents === "none", "outlines do not take the pointer");
+    layer.setBorders({ districts: true, pincodes: true });
+    map.view.setView([9.9816, 76.2999], 8, { animate: false });
+    await until(() => !!map.features.get("india-p-682001"), 15000, "pincode data for the outlines");
+    await sleep(100);
+    const pin = el.querySelector('g[data-id="india-p-682001"]')!;
+    assert(layer.level === "districts" && getComputedStyle(pin).visibility === "visible" && getComputedStyle(pin.querySelector("path")!).fillOpacity === "0", `pincode outlines on the district map (level ${layer.level})`);
+    layer.setBorders({ districts: true, pincodes: false }); await sleep(50);
+    assert(getComputedStyle(pin).visibility === "hidden", "pincode outlines switch off");
+  } },
+  { id: "control-slots", group: "Map", name: "Hiding a control keeps the others where they are (fullscreen, location, base maps)", async run(c) {
+    const { map } = c.mount();
+    const fs = createFullscreenControl(map, { position: "top-right", target: document.body }), loc = createLocateControl(map, { position: "top-right" });
+    const bm = createBasemapControl(map, { position: "top-right", options: [{ id: "m", label: "Map", tiles: "osm" }] });
+    const at = (e: Element) => { const r = rect(e); return `${Math.round(r.left)},${Math.round(r.top)}`; };
+    const before = [at(loc.element), at(bm.element)];
+    fs.setVisible(false); await sleep(30);
+    assert(at(loc.element) === before[0] && at(bm.element) === before[1], `moved: ${before.join(" | ")} -> ${at(loc.element)} | ${at(bm.element)}`);
+    assert(getComputedStyle(fs.element).visibility === "hidden", "hidden");
+    fs.setVisible(true); loc.setVisible(false); await sleep(30);
+    assert(at(bm.element) === before[1], "base map button moved when location was hidden");
+    loc.setVisible(false, { keepSpace: false }); await sleep(30);
+    assert(at(bm.element) !== before[1], "keepSpace: false lets the next control move up");
+  } },
+  { id: "layer-order", group: "India", name: "Names sit above the regions and under markers, shapes and point layers", async run(c) {
+    const { el, map } = c.mount({ center: [23.2, 71.7], zoom: 7.5 });
+    const layer = createIndiaLayer(map, { states: ["Gujarat"], legend: false, panel: false, fit: false });
+    map.features.add({ id: "poly", geometry: { type: "Polygon", coordinates: [[[71, 22.5], [72.5, 22.5], [72.5, 23.5], [71, 23.5], [71, 22.5]]] }, properties: { style: { fill: "#f00" } } });
+    map.marker.add({ id: "pin", position: [23.0, 72.0] });
+    const pts = createPointLayer(map, { renderer: "canvas", cluster: { radius: 60 } }); pts.setData(grid(300, 22.8, 71.8, 0.01));
+    await sleep(150);
+    const z = (e: Element) => Number(getComputedStyle(e).zIndex), idx = (e: Element) => [...el.children].indexOf(e);
+    const base = el.querySelector(".tui-vector-pane--base")!, top = [...el.querySelectorAll(".tui-vector-pane")].find((e) => e !== base)!;
+    const names = el.querySelector(".tui-india-labels")!, markers = el.querySelector(".tui-marker-pane")!, cluster = el.querySelector(".tui-point-layer")!;
+    const stack = [["regions", base], ["names", names], ["your shapes", top], ["markers", markers], ["point layer", cluster]] as const;
+    for (let i = 1; i < stack.length; i++) { const [an, a] = stack[i - 1]!, [bn, b] = stack[i]!; assert(z(a) < z(b) || (z(a) === z(b) && idx(a) < idx(b)), `${an} (z ${z(a)}) must be under ${bn} (z ${z(b)})`); }
+    assert(base.querySelector('[data-id="india-s-GJ"]') && top.querySelector('[data-id="poly"]') && !base.querySelector('[data-id="poly"]'), "regions in the base pane, your polygon above");
+    pts.destroy(); layer.destroy();
+  } },
+  { id: "two-maps", group: "Map", name: "A street map and an India chart on one page work independently", async run(c) {
+    const a = c.mount({ tiles: "osm" }), b = c.mount({ center: [22.5, 80], zoom: 4.5 });
+    const chart = createIndiaLayer(b.map, { search: true });
+    a.map.marker.add({ id: "m", position: [28.6139, 77.209], popup: { content: "Hello" } });
+    assert(!a.el.querySelector(".tui-india-labels") && b.el.querySelector(".tui-india-labels"), "labels belong to the chart only");
+    chart.select({ state: "Kerala" }, { animate: false }); await sleep(100);
+    assert(Math.abs(a.map.view.getZoom() - 12) < 0.01 && b.map.view.getZoom() > 6, "zooming the chart must not move the street map");
+    drag(a.el, [200, 200], [260, 240]); await sleep(60);
+    assert(b.map.view.getZoom() > 6 && chart.selected?.state.code === "KL", "dragging the street map must not touch the chart");
+    a.el.querySelector<HTMLElement>(".tui-marker")!.click();
+    assert(a.el.querySelector(".tui-popup-box") && !b.el.querySelector(".tui-popup-box"), "the popup opens on its own map only");
+    chart.destroy(); b.map.destroy();
+    assert(!a.map.destroyed && a.el.querySelector(".tui-marker"), "the street map keeps working");
   } },
   { id: "props-map", group: "Map", name: "Map options: scaleControl, attributionControl, maxBounds, cooperative gestures", async run(c) {
     const a = c.mount({ scaleControl: false, attributionControl: false });

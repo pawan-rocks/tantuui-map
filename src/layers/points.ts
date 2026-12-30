@@ -15,9 +15,13 @@ export interface PointDatum {
 export interface PointLayerOptions {
   /** "auto" uses WebGL for 25,000+ points when the browser supports it, Canvas otherwise */
   renderer?: "auto" | "canvas" | "webgl";
+  /** true, or `{ radius, maxZoom }`: groups nearby points into numbered circles that split as you zoom in. */
   cluster?: boolean | ClusterOptions;
+  /** Default point color (a CSS color). */
   color?: string;
+  /** Default point size in pixels. */
   size?: number;
+  /** Stacking order among layers. */
   zIndex?: number;
   /** What a click on a cluster does: zoom into it (default) or nothing */
   clusterClick?: "zoom" | "none";
@@ -28,13 +32,19 @@ export interface ClusterEvent { count: number; position: LatLng; bounds: [south:
 export interface PointLayerEvents { click: PointEvent; hover: PointEvent | null; clusterclick: ClusterEvent }
 
 export interface PointLayer {
+  /** Replace all points. */
   setData(points: readonly PointDatum[]): void;
+  /** Show or hide the layer. */
   setVisible(visible: boolean): void;
   /** "canvas" or "webgl", whichever is drawing now */
   readonly renderer: "canvas" | "webgl";
+  /** How many points the layer holds. */
   readonly count: number;
+  /** Numbers for the last frame: points total and drawn, renderer, frame time, whether clustered. */
   stats(): { total: number; drawn: number; lastFrameMs: number; renderer: "canvas" | "webgl"; clustered: boolean };
+  /** Subscribe to click, hover and clusterclick. Returns an unsubscribe function. */
   on<K extends keyof PointLayerEvents>(type: K, listener: (event: PointLayerEvents[K]) => void): Unsubscribe;
+  /** Remove the layer. */
   destroy(): void;
 }
 
@@ -44,14 +54,14 @@ export function parseColor(input: string): [number, number, number, number] {
   const s = input.trim().toLowerCase();
   let m = /^#([0-9a-f]{3,8})$/.exec(s);
   if (m) {
-    let h = m[1]!;
+    let h = m[1];
     if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join("");
     if (h.length === 6 || h.length === 8) {
       return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length === 8 ? parseInt(h.slice(6, 8), 16) : 255];
     }
   }
   m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+))?\s*\)$/.exec(s);
-  if (m) return [Math.min(255, +m[1]!), Math.min(255, +m[2]!), Math.min(255, +m[3]!), m[4] === undefined ? 255 : Math.round(Math.min(1, +m[4]) * 255)];
+  if (m) return [Math.min(255, +m[1]), Math.min(255, +m[2]), Math.min(255, +m[3]), m[4] === undefined ? 255 : Math.round(Math.min(1, +m[4]) * 255)];
   return parseColor(DEFAULT_COLOR);
 }
 const clusterColor = (n: number) => (n < 10 ? "#3b82f6" : n < 100 ? "#8b5cf6" : n < 1000 ? "#f59e0b" : "#ef4444");
@@ -113,7 +123,7 @@ class CanvasRenderer implements Renderer {
         const single = c.count === 1;
         const r = single ? (d.sizes[c.index] ?? d.baseSize) / 2 : clusterRadius(c.count);
         ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fillStyle = single ? d.palette[d.paletteIdx[c.index]!]! : clusterColor(c.count);
+        ctx.fillStyle = single ? d.palette[d.paletteIdx[c.index]] : clusterColor(c.count);
         ctx.globalAlpha = single ? 1 : 0.88;
         ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
         if (!single) { ctx.fillStyle = "#fff"; ctx.fillText(c.count >= 10000 ? `${Math.round(c.count / 1000)}k` : String(c.count), px, py + 0.5); }
@@ -128,9 +138,9 @@ class CanvasRenderer implements Renderer {
       let any = false;
       for (let i = 0; i < d.count; i++) {
         if (d.paletteIdx[i] !== p) continue;
-        const x = d.xs[i]!, y = d.ys[i]!;
+        const x = d.xs[i], y = d.ys[i];
         if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-        const px = (x - v.cx) * v.s + v.w / 2, py = (y - v.cy) * v.s + v.h / 2, r = d.sizes[i]! / 2;
+        const px = (x - v.cx) * v.s + v.w / 2, py = (y - v.cy) * v.s + v.h / 2, r = d.sizes[i] / 2;
         ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, Math.PI * 2);
         any = true; drawn++;
       }
@@ -196,7 +206,7 @@ class WebGLRenderer implements Renderer {
     const gl = this.canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true });
     if (!gl) return;
     const compile = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const program = gl.createProgram()!;
+    const program = gl.createProgram();
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(program);
@@ -217,10 +227,10 @@ class WebGLRenderer implements Renderer {
     for (let i = 0; i < n; i++) {
       let x: number, y: number, rgba: number[], size: number;
       if (items) {
-        const c = items[i]!; x = c.x; y = c.y;
-        if (c.count === 1) { rgba = palette[d.paletteIdx[c.index]!]!; size = d.sizes[c.index]!; }
-        else { rgba = parseColor(clusterColor(c.count)); rgba = [rgba[0]!, rgba[1]!, rgba[2]!, 225]; size = clusterRadius(c.count) * 2; }
-      } else { x = d.xs[i]!; y = d.ys[i]!; rgba = palette[d.paletteIdx[i]!]!; size = d.sizes[i]!; }
+        const c = items[i]; x = c.x; y = c.y;
+        if (c.count === 1) { rgba = palette[d.paletteIdx[c.index]]!; size = d.sizes[c.index]!; }
+        else { rgba = parseColor(clusterColor(c.count)); rgba = [rgba[0], rgba[1], rgba[2], 225]; size = clusterRadius(c.count) * 2; }
+      } else { x = d.xs[i]!; y = d.ys[i]!; rgba = palette[d.paletteIdx[i]]!; size = d.sizes[i]!; }
       const hx = Math.fround(x), hy = Math.fround(y), o = i * 6;
       f[o] = hx; f[o + 1] = hy; f[o + 2] = x - hx; f[o + 3] = y - hy;
       u8[o * 4 + 16] = rgba[0]!; u8[o * 4 + 17] = rgba[1]!; u8[o * 4 + 18] = rgba[2]!; u8[o * 4 + 19] = rgba[3]!;
@@ -249,11 +259,11 @@ class WebGLRenderer implements Renderer {
     };
     at("a_hi", 2, gl.FLOAT, false, 0); at("a_lo", 2, gl.FLOAT, false, 8); at("a_color", 4, gl.UNSIGNED_BYTE, true, 16); at("a_size", 1, gl.FLOAT, false, 20);
     const cHi: [number, number] = [Math.fround(v.cx), Math.fround(v.cy)];
-    gl.uniform2f(this.loc.u_cHi as WebGLUniformLocation, cHi[0], cHi[1]);
-    gl.uniform2f(this.loc.u_cLo as WebGLUniformLocation, v.cx - cHi[0], v.cy - cHi[1]);
-    gl.uniform1f(this.loc.u_scale as WebGLUniformLocation, v.s);
-    gl.uniform2f(this.loc.u_half as WebGLUniformLocation, v.w / 2, v.h / 2);
-    gl.uniform1f(this.loc.u_dpr as WebGLUniformLocation, v.dpr);
+    gl.uniform2f(this.loc.u_cHi, cHi[0], cHi[1]);
+    gl.uniform2f(this.loc.u_cLo, v.cx - cHi[0], v.cy - cHi[1]);
+    gl.uniform1f(this.loc.u_scale, v.s);
+    gl.uniform2f(this.loc.u_half, v.w / 2, v.h / 2);
+    gl.uniform1f(this.loc.u_dpr, v.dpr);
     gl.drawArrays(gl.POINTS, 0, this.vertexCount);
 
     // Cluster counts are text, so they go on a small 2D canvas above the GL one
@@ -308,8 +318,10 @@ class PointLayerImpl implements PointLayer {
     const move = (e: PointerEvent) => this.onMove(e);
     const click = (e: MouseEvent) => this.onClick(e);
     c.addEventListener("pointermove", move);
-    c.addEventListener("click", click);
-    this.offs.push(() => { c.removeEventListener("pointermove", move); c.removeEventListener("click", click); });
+    // Capture phase: a click on a point or cluster belongs to the point layer even when a shape (an India region, a polygon) lies under it.
+    // A shape's own click handler stops the event, so a bubbling listener would never hear it.
+    c.addEventListener("click", click, true);
+    this.offs.push(() => { c.removeEventListener("pointermove", move); c.removeEventListener("click", click, true); c.classList.remove("tui-over-point"); });
   }
 
   get renderer(): "canvas" | "webgl" { return this.r.kind; }
@@ -331,7 +343,7 @@ class PointLayerImpl implements PointLayer {
     const palette: string[] = [], seen = new Map<string, number>();
     const baseColor = this.options.color ?? DEFAULT_COLOR, baseSize = this.options.size ?? 10;
     for (let i = 0; i < n; i++) {
-      const p = points[i]!, w = project(p.position, 0);
+      const p = points[i], w = project(p.position, 0);
       xs[i] = w.x; ys[i] = w.y; sizes[i] = p.size ?? baseSize;
       const col = p.color ?? baseColor;
       let idx = seen.get(col);
@@ -353,10 +365,10 @@ class PointLayerImpl implements PointLayer {
   stats() { return { total: this.data.count, drawn: this.drawn, lastFrameMs: this.frameMs, renderer: this.r.kind, clustered: !!this.data.clusters }; }
 
   on<K extends keyof PointLayerEvents>(type: K, listener: (e: PointLayerEvents[K]) => void): Unsubscribe {
-    this.handlers[type].add(listener as never);
-    return () => void this.handlers[type].delete(listener as never);
+    this.handlers[type].add(listener);
+    return () => void this.handlers[type].delete(listener);
   }
-  private emit<K extends keyof PointLayerEvents>(type: K, e: PointLayerEvents[K]) { for (const fn of [...this.handlers[type]]) (fn as (e: PointLayerEvents[K]) => void)(e); }
+  private emit<K extends keyof PointLayerEvents>(type: K, e: PointLayerEvents[K]) { for (const fn of [...this.handlers[type]]) (fn)(e); }
 
   private view(): View {
     const { width, height } = this.surface.getSize();
@@ -393,19 +405,19 @@ class PointLayerImpl implements PointLayer {
       const dx = (x - wx) * v.s, dy = (y - wy) * v.s, dist = Math.hypot(dx, dy);
       if (dist <= r + 3 && dist < bestD) { bestD = dist; best = { x, y, r, index, cluster }; }
     };
-    if (d.clusters) for (const c of d.clusters) consider(c.x, c.y, c.count === 1 ? d.sizes[c.index]! / 2 : clusterRadius(c.count), c.index, c);
+    if (d.clusters) for (const c of d.clusters) consider(c.x, c.y, c.count === 1 ? d.sizes[c.index] / 2 : clusterRadius(c.count), c.index, c);
     else {
       const reach = 40 / v.s;
       for (let i = 0; i < d.count; i++) {
-        if (Math.abs(d.xs[i]! - wx) > reach || Math.abs(d.ys[i]! - wy) > reach) continue;
-        consider(d.xs[i]!, d.ys[i]!, d.sizes[i]! / 2, i, null);
+        if (Math.abs(d.xs[i] - wx) > reach || Math.abs(d.ys[i] - wy) > reach) continue;
+        consider(d.xs[i], d.ys[i], d.sizes[i] / 2, i, null);
       }
     }
     return best;
   }
 
   private toEvent(index: number): PointEvent {
-    const p = this.points[index]!;
+    const p = this.points[index];
     return { id: p.id, position: p.position, properties: p.properties ?? {}, index };
   }
 
@@ -415,16 +427,21 @@ class PointLayerImpl implements PointLayer {
     const hit = this.nearest(e.clientX - r.left, e.clientY - r.top);
     const idx = hit ? (hit.cluster && hit.cluster.count > 1 ? -1 : hit.index) : -2;
     this.surface.container.style.cursor = hit ? "pointer" : "";
+    // While the pointer is on a point or cluster, shapes under it ignore the pointer (no hover, tooltip or selection through the cluster)
+    this.surface.container.classList.toggle("tui-over-point", !!hit);
     if (idx === this.hoverIndex) return;
     this.hoverIndex = idx;
     this.emit("hover", idx >= 0 ? this.toEvent(idx) : null);
   }
 
   private onClick(e: MouseEvent) {
-    if (!this.visible || !this.data.count || (e.target as Element).closest(".tui-marker,.tui-controls,.tui-popup")) return;
+    // Something earlier (the drawing tool, a control) already claimed this click
+    if (e.cancelBubble || !this.visible || !this.data.count || (e.target as Element).closest(".tui-marker,.tui-controls,.tui-ctrl,.tui-popup,.tui-menu,.tui-draw-toolbar,.tui-track-card,.tui-vehicle,.tui-attribution,button,a,input,select,textarea")) return;
     const r = this.surface.container.getBoundingClientRect();
     const hit = this.nearest(e.clientX - r.left, e.clientY - r.top);
     if (!hit) return;
+    // The click is for the point layer only: no region, shape or map click behind it
+    e.stopPropagation();
     if (hit.cluster && hit.cluster.count > 1) {
       const c = hit.cluster;
       const sw = unproject({ x: c.minX, y: c.maxY }, 0), ne = unproject({ x: c.maxX, y: c.minY }, 0);

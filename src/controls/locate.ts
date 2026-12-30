@@ -1,9 +1,10 @@
 import { circleRing } from "../geo/index.js";
 import type { LatLng, MapController } from "../types.js";
 import { Emitter } from "../emitter.js";
-import { addControl, iconButton, type ControlPosition } from "./stack.js";
+import { addControl, iconButton, type ControlPosition, CONTROL_ORDER, isControlVisible, setControlVisible } from "./stack.js";
 
 export interface LocateOptions {
+  /** Corner of the map (default "top-right"). */
   position?: ControlPosition;
   /** Keep the blue dot and accuracy circle updating (default true) */
   watch?: boolean;
@@ -37,7 +38,7 @@ export function createLocateControl(map: MapController, options: LocateOptions =
     if (map.features.get(dotId)) map.features.update(dotId, { geometry: point });
     else map.features.add({ id: dotId, geometry: point, properties: { className: "tui-locate-dot", tooltip: `You are within ${Math.round(acc)} m of this point`, label: "", icon: { color: "#2563eb" } } });
     if (options.accuracy !== false) {
-      const ring = { type: "Polygon" as const, coordinates: [[...circleRing(at, Math.max(acc, 5), 48), circleRing(at, Math.max(acc, 5), 48)[0]!].map((p) => [p[1], p[0]])] };
+      const ring = { type: "Polygon" as const, coordinates: [[...circleRing(at, Math.max(acc, 5), 48), circleRing(at, Math.max(acc, 5), 48)[0]].map((p) => [p[1], p[0]])] };
       if (map.features.get(ringId)) map.features.update(ringId, { geometry: ring });
       else map.features.add({ id: ringId, geometry: ring, interactive: false, properties: { className: "tui-locate-accuracy", interactive: false } });
     }
@@ -61,8 +62,8 @@ export function createLocateControl(map: MapController, options: LocateOptions =
     setState("idle");
   }
   button.dataset["state"] = "idle";
-  const remove = addControl(map, button, options.position ?? "top-right");
+  const remove = addControl(map, button, options.position ?? "top-right", { order: CONTROL_ORDER.locate });
   const off = map.events.on("map:destroy", () => destroy());
   function destroy() { off(); stop(); remove(); emitter.clear(); }
-  return { element: button, locate, stop, get state() { return state; }, on: emitter.on.bind(emitter), destroy };
+  return { element: button, locate, stop, setVisible: (v: boolean, o?: { keepSpace?: boolean }) => setControlVisible(button, v, o), get visible() { return isControlVisible(button); }, get state() { return state; }, on: emitter.on.bind(emitter), destroy };
 }

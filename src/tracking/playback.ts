@@ -1,10 +1,19 @@
 import { Emitter } from "../emitter.js";
 import type { TrackingPosition } from "./service.js";
 
-export interface PlaybackFrame { position: TrackingPosition; /** 0..1 */ progress: number; /** Virtual ms from the start */ time: number; index: number }
+export interface PlaybackFrame {
+  position: TrackingPosition;
+  /** 0..1 */
+  progress: number;
+  /** Virtual ms from the start */
+  time: number;
+  index: number;
+}
 export interface PlaybackEvents { frame: PlaybackFrame; end: { loop: boolean }; state: { playing: boolean; speed: number } }
 export interface PlaybackOptions {
+  /** Playback speed as a multiple of real time (default 1). */
   speed?: number;
+  /** Start again at the end (default false). */
   loop?: boolean;
   /** Gaps between fixes longer than this are shortened to it, so a parked vehicle does not stall the replay (default 60000) */
   maxGapMs?: number;
@@ -24,6 +33,14 @@ export class TrackPlayback {
   loop: boolean;
   private readonly emitter = new Emitter<PlaybackEvents>();
   readonly on = this.emitter.on.bind(this.emitter);
+  /**
+   * Send every frame to a tracking service as one vehicle (default id "replay"), so a TrackingLayer shows the replay like a live vehicle.
+   * Timestamps always move forward (the service refuses older ones), so seeking backwards and replaying work. Returns a function that stops it.
+   */
+  pipeTo(service: { ingest(position: TrackingPosition): unknown; get(id: string): { latest: { timestamp: number } } | undefined }, options: { id?: string } = {}): () => void {
+    const id = options.id ?? "replay";
+    return this.emitter.on("frame", (f) => { service.ingest({ ...f.position, id, timestamp: Math.max(f.position.timestamp, (service.get(id)?.latest.timestamp ?? 0) + 1) }); });
+  }
 
   constructor(track: readonly TrackingPosition[], options: PlaybackOptions = {}) {
     if (track.length === 0) throw new Error("a track needs at least one position");
@@ -33,11 +50,11 @@ export class TrackPlayback {
     const gap = options.maxGapMs ?? 60000;
     let v = 0;
     this.virtual.push(0);
-    for (let i = 1; i < this.track.length; i++) { v += Math.min(this.track[i]!.timestamp - this.track[i - 1]!.timestamp, gap); this.virtual.push(v); }
+    for (let i = 1; i < this.track.length; i++) { v += Math.min(this.track[i].timestamp - this.track[i - 1].timestamp, gap); this.virtual.push(v); }
   }
 
   /** Virtual length in ms */
-  get duration() { return this.virtual[this.virtual.length - 1]!; }
+  get duration() { return this.virtual[this.virtual.length - 1]; }
   get time() { return this.t; }
   get progress() { return this.duration === 0 ? 1 : this.t / this.duration; }
 
@@ -45,10 +62,10 @@ export class TrackPlayback {
   at(time: number): PlaybackFrame {
     const t = Math.max(0, Math.min(time, this.duration));
     let lo = 0, hi = this.virtual.length - 1;
-    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (this.virtual[mid]! <= t) lo = mid; else hi = mid; }
-    const a = this.track[lo]!, b = this.track[Math.min(lo + 1, this.track.length - 1)]!;
-    const span = this.virtual[Math.min(lo + 1, this.virtual.length - 1)]! - this.virtual[lo]!;
-    const f = span > 0 ? (t - this.virtual[lo]!) / span : 0;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (this.virtual[mid] <= t) lo = mid; else hi = mid; }
+    const a = this.track[lo], b = this.track[Math.min(lo + 1, this.track.length - 1)];
+    const span = this.virtual[Math.min(lo + 1, this.virtual.length - 1)] - this.virtual[lo];
+    const f = span > 0 ? (t - this.virtual[lo]) / span : 0;
     const heading = a.heading !== undefined && b.heading !== undefined ? (a.heading + shortestAngle(a.heading, b.heading) * f + 360) % 360 : (a.heading ?? b.heading);
     const position: TrackingPosition = {
       id: a.id, latitude: a.latitude + (b.latitude - a.latitude) * f, longitude: a.longitude + (b.longitude - a.longitude) * f,

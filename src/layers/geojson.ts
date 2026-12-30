@@ -43,7 +43,7 @@ export function addGeoJson(map: MapController, data: unknown, options: GeoJsonLa
   const extend = (c: unknown): void => {
     if (Array.isArray(c) && typeof c[0] === "number") {
       const [lng, lat] = c as number[];
-      bounds = bounds ? [Math.min(bounds[0], lat!), Math.min(bounds[1], lng!), Math.max(bounds[2], lat!), Math.max(bounds[3], lng!)] : [lat!, lng!, lat!, lng!];
+      bounds = bounds ? [Math.min(bounds[0], lat), Math.min(bounds[1], lng), Math.max(bounds[2], lat), Math.max(bounds[3], lng)] : [lat, lng, lat, lng];
     } else if (Array.isArray(c)) c.forEach(extend);
   };
   list.forEach((f, index) => {
@@ -68,7 +68,7 @@ export function addGeoJson(map: MapController, data: unknown, options: GeoJsonLa
     ids, skipped, get bounds() { return bounds; },
     setVisible(visible) { for (const id of ids) if (map.features.get(id)) map.features.update(id, { visible }); },
     fit(o = {}) {
-      const b = bounds as LatLngBounds | null;
+      const b = bounds;
       if (!b) return;
       if (b[0] === b[2] && b[1] === b[3]) map.view.setView([b[0], b[1]], Math.max(map.view.getZoom(), 14), { animate: o.animate ?? true });
       else map.view.fitBounds(b, { padding: o.padding ?? 60, animate: o.animate ?? true });

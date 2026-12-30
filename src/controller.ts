@@ -1,3 +1,4 @@
+import type { Geometry } from "geojson";
 import { MapError } from "./errors.js";
 import { EventBus } from "./events.js";
 import { resolveTileProvider } from "./tiles.js";
@@ -65,6 +66,23 @@ export function createController(options: CreateControllerOptions): MapControlle
       setZoom(zoom: number, o?: ViewOptions) { live(); assertZoom(zoom); engine.setZoom(zoom, o); },
       setView(center: LatLng, zoom: number, o?: ViewOptions) { live(); assertLatLng(center, "center"); assertZoom(zoom); engine.setView(center, zoom, { animate: true, ...o }); },
       fitBounds(bounds: LatLngBounds, o?: FitBoundsOptions) { live(); assertBounds(bounds); engine.fitBounds(bounds, o); },
+      fitPoints(points: readonly LatLng[], o?: FitBoundsOptions & { maxZoom?: number }) {
+        live();
+        const pts = points.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (!pts.length) return;
+        const lat = pts.map((p) => p[0]), lng = pts.map((p) => p[1]);
+        const b: LatLngBounds = [Math.min(...lat), Math.min(...lng), Math.max(...lat), Math.max(...lng)];
+        if (b[0] === b[2] && b[1] === b[3]) engine.setView([b[0], b[1]], o?.maxZoom ?? 16, { animate: o?.animate ?? true });
+        else { assertBounds(b); engine.fitBounds(b, { padding: 60, ...o }); }
+      },
+      fitFeatures(ids: FeatureId | readonly FeatureId[], o?: FitBoundsOptions & { maxZoom?: number }) {
+        live();
+        const pts: LatLng[] = [];
+        const walk = (c: unknown): void => { if (Array.isArray(c) && typeof c[0] === "number") pts.push([c[1] as number, c[0]]); else if (Array.isArray(c)) c.forEach(walk); };
+        const geom = (g: Geometry): void => { if (g.type === "GeometryCollection") g.geometries.forEach(geom); else walk(g.coordinates); };
+        for (const id of typeof ids === "string" ? [ids] : ids) { const f = features.get(id); if (f) geom(f.geometry); }
+        controller.view.fitPoints(pts, o);
+      },
       panBy(dx: number, dy: number, o?: ViewOptions) {
         live();
         if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw new MapError("INVALID_OPTIONS", "panBy needs finite pixel distances");

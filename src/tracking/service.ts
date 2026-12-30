@@ -5,8 +5,11 @@ import type { LatLng } from "../types.js";
 export type TrackingStatus = "moving" | "idle" | "offline";
 
 export interface TrackingPosition {
+  /** The asset's id (vehicle, phone, ...). */
   id: string;
+  /** Degrees north. */
   latitude: number;
+  /** Degrees east. */
   longitude: number;
   /** Degrees clockwise from north, 0..360 */
   heading?: number;
@@ -14,7 +17,9 @@ export interface TrackingPosition {
   speed?: number;
   /** Milliseconds since the epoch */
   timestamp: number;
+  /** Your own status text. */
   status?: TrackingStatus;
+  /** Anything you want to keep with the asset. */
   properties?: Record<string, unknown>;
 }
 
@@ -29,19 +34,28 @@ export interface TrackedAsset {
 
 export type GeofenceShape = { type: "circle"; center: LatLng; radius: number } | { type: "polygon"; ring: readonly LatLng[]; /** Cut-outs: an asset inside a hole is outside the geofence */ holes?: readonly (readonly LatLng[])[] };
 export interface Geofence {
+  /** Unique id. */
   id: string;
+  /** A circle `{ type: "circle", center, radius }` or a polygon `{ type: "polygon", ring, holes? }`. */
   shape: GeofenceShape;
   /** Meters an asset must move past the boundary before it counts as having left (default 10) */
   hysteresis?: number;
   /** Consecutive fixes that must agree before enter/exit fires (default 2) */
   confirm?: number;
+  /** Anything you want to keep with the geofence. */
   properties?: Record<string, unknown>;
 }
 
 export type RejectReason = "invalid" | "out-of-order" | "duplicate" | "jitter";
 export type IngestResult = { ok: true; position: TrackingPosition } | { ok: false; reason: RejectReason; message: string };
 
-export interface GeofenceEvent { geofenceId: string; assetId: string; position: TrackingPosition; /** True when the first fix already lies inside */ initial: boolean }
+export interface GeofenceEvent {
+  geofenceId: string;
+  assetId: string;
+  position: TrackingPosition;
+  /** True when the first fix already lies inside */
+  initial: boolean;
+}
 
 export interface TrackingEvents {
   position: { position: TrackingPosition; asset: TrackedAsset; previous: TrackingPosition | null };
@@ -143,7 +157,7 @@ export class TrackingService {
       if (this.o.retentionMs !== undefined) {
         const cutoff = p.timestamp - this.o.retentionMs;
         let drop = 0;
-        while (drop < next.history.length - 1 && next.history[drop]!.timestamp < cutoff) drop++;
+        while (drop < next.history.length - 1 && next.history[drop].timestamp < cutoff) drop++;
         if (drop) next.history.splice(0, drop);
       }
     }
@@ -208,7 +222,7 @@ export class TrackingService {
   }
   listGeofences(): Geofence[] { return [...this.fences.values()]; }
   assetsInside(geofenceId: string): string[] {
-    return [...this.fenceState].filter(([k, v]) => v.inside && k.endsWith(`\u0000${geofenceId}`)).map(([k]) => k.split("\u0000")[0]!);
+    return [...this.fenceState].filter(([k, v]) => v.inside && k.endsWith(`\u0000${geofenceId}`)).map(([k]) => k.split("\u0000")[0]);
   }
 
   private evaluateFences(p: TrackingPosition) { for (const f of this.fences.values()) this.evaluateFence(f, p); }

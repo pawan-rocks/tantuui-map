@@ -4,11 +4,17 @@ import type { TileProviderConfig } from "@tantuui/maps";
 import { TuiMapView, useTuiMap } from "./TuiMapView.js";
 
 export interface TuiIndiaLayerProps extends IndiaLayerOptions {
+  /** Called with the layer once it has loaded. */
   onReady?: (layer: IndiaLayer) => void;
+  /** Called when a region is selected, or with null when the selection is cleared. */
   onSelect?: (info: IndiaInfo | null) => void;
+  /** Called when a region is clicked. */
   onClick?: (info: IndiaInfo) => void;
+  /** Called when the pointer enters a region, or with null when it leaves. */
   onHover?: (info: IndiaInfo | null) => void;
+  /** Called when the map switches between states, districts and pincodes. */
   onLevelChange?: (level: "states" | "districts" | "pincodes") => void;
+  /** Called with a message when something fails to load. */
   onError?: (message: string) => void;
 }
 /**
@@ -20,7 +26,8 @@ export function TuiIndiaLayer(props: TuiIndiaLayerProps) {
   const map = useTuiMap();
   const [layer, setLayer] = useState<IndiaLayer | null>(null);
   const latest = useRef(props);
-  latest.current = props;
+  // Keep the newest props for the event handlers (set after each render, before the layer effects below run)
+  useEffect(() => { latest.current = props; });
   const { data, theme, labels, level, onReady, onSelect, onClick, onHover, onLevelChange, onError, ...rest } = props;
   void onReady; void onSelect; void onClick; void onHover; void onLevelChange; void onError;
   const key = JSON.stringify(rest, (_k, v) => (typeof v === "function" ? "[fn]" : v));
@@ -49,13 +56,19 @@ export function TuiIndiaLayer(props: TuiIndiaLayerProps) {
   return null;
 }
 export interface TuiIndiaMapProps extends TuiIndiaLayerProps {
+  /** CSS class of the map box. */
   className?: string;
+  /** Inline style of the map box (it fills its parent). */
   style?: CSSProperties;
   /** A street map under the regions. Default: none (a plain chart on your page). */
   tiles?: string | TileProviderConfig;
+  /** Starting center (default [22.5, 80]). */
   center?: [number, number];
+  /** Starting zoom (default 4.5). */
   zoom?: number;
+  /** Lowest zoom (default 3). */
   minZoom?: number;
+  /** Highest zoom (default 19). */
   maxZoom?: number;
 }
 /** A complete India map: a map with no street layer and the India layer on it. Size it with `className` or `style` (it fills its parent). */

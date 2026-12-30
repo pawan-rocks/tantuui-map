@@ -1,11 +1,14 @@
 import type { LatLng, MapController } from "../types.js";
 import type { GeocodeResult, Geocoder } from "../services/geocoding.js";
 import { Emitter } from "../emitter.js";
-import { addControl, controlIcon, type ControlPosition } from "./stack.js";
+import { CONTROL_ORDER, addControl, controlIcon, isControlVisible, setControlVisible, type ControlPosition } from "./stack.js";
 
 export interface SearchControlOptions {
+  /** The search provider: `new NominatimGeocoder()` or your own object with `search(query)`. */
   geocoder: Geocoder;
+  /** Corner of the map (default "top-left"). */
   position?: ControlPosition;
+  /** Text shown in the empty box. */
   placeholder?: string;
   /** Most results listed (default 5) */
   limit?: number;
@@ -18,6 +21,7 @@ export interface SearchControlOptions {
    * that allow it, e.g. `{ minChars: 3, delayMs: 300 }`.
    */
   suggest?: false | { minChars?: number; delayMs?: number };
+  /** Preferred language of the results (a language code such as "en"). */
   language?: string;
 }
 
@@ -105,7 +109,7 @@ export function createSearchControl(map: MapController, o: SearchControlOptions)
     if (!map.destroyed && map.features.get(pinId)) map.features.remove(pinId);
   }
 
-  form.addEventListener("submit", (e) => { e.preventDefault(); void search(input.value).then((found) => { if (found.length === 1) choose(found[0]!); }); });
+  form.addEventListener("submit", (e) => { e.preventDefault(); void search(input.value).then((found) => { if (found.length === 1) choose(found[0]); }); });
   clear.addEventListener("click", () => { clearAll(); input.focus(); });
   input.addEventListener("input", () => {
     clear.hidden = input.value === "";
@@ -116,16 +120,16 @@ export function createSearchControl(map: MapController, o: SearchControlOptions)
   });
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!results.length) return; e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : -1) + results.length) % results.length; render(); }
-    else if (e.key === "Enter" && results.length && active >= 0) { e.preventDefault(); choose(results[active]!); }
+    else if (e.key === "Enter" && results.length && active >= 0) { e.preventDefault(); choose(results[active]); }
     else if (e.key === "Escape") { if (results.length) { results = []; render(); } else if (input.value) clearAll(); e.stopPropagation(); }
   });
   const outside = (e: PointerEvent) => { if (!root.contains(e.target as Node) && results.length) { results = []; render(); } };
   document.addEventListener("pointerdown", outside);
 
-  const remove = addControl(map, root, o.position ?? "top-left");
+  const remove = addControl(map, root, o.position ?? "top-left", { order: CONTROL_ORDER.search });
   const off = map.events.on("map:destroy", () => destroy());
   function destroy() { off(); abort?.abort(); window.clearTimeout(timer); document.removeEventListener("pointerdown", outside); if (!map.destroyed && map.features.get(pinId)) map.features.remove(pinId); remove(); emitter.clear(); }
-  return { element: root, input, search, clear: clearAll, choose, on: emitter.on.bind(emitter), destroy };
+  return { element: root, input, search, setVisible: (v: boolean, opt?: { keepSpace?: boolean }) => setControlVisible(root, v, opt), get visible() { return isControlVisible(root); }, clear: clearAll, choose, on: emitter.on.bind(emitter), destroy };
 }
 
 export type SearchControl = ReturnType<typeof createSearchControl>;

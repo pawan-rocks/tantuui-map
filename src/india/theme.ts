@@ -1,41 +1,59 @@
 // Themes for the India map: a theme is a plain object that is turned into CSS custom properties on the map element.
 // Pick a preset by name, pass your own object, or start from a preset: { extends: "dark", stateStroke: "#fff" }.
 export interface IndiaTheme {
-  /** A preset to start from; the other keys then override it */
+  /** A preset to start from ("light", "dark", ...; or "auto" to start from nothing); the other keys then override it. Default: "light". */
   extends?: string;
   /** Map background. "transparent" lets the page show through. */
   background?: string;
   /** Region fill when there is no chart data, and its opacity */
   fill?: string;
+  /** How opaque region fills are, 0 to 1. Below 1 the street map shows through. */
   fillOpacity?: number;
   /** Fill of regions that have no value in the chart */
   noData?: string;
   /** Chart colors from low to high (hex), used when `scale.colors` is not given */
   colors?: readonly string[];
+  /** State border color. */
   stateStroke?: string;
+  /** State border width in pixels. */
   stateWidth?: number;
+  /** District border color. */
   districtStroke?: string;
+  /** District border width in pixels. */
   districtWidth?: number;
+  /** Pincode border color. */
   pincodeStroke?: string;
+  /** Pincode border width in pixels. */
   pincodeWidth?: number;
   /** Border of the selected region (only the border is drawn, no fill) */
   selected?: string;
+  /** Selected border width in pixels. */
   selectedWidth?: number;
   /** How much the fill darkens or lightens under the pointer (0 to 1, a fill-opacity) */
   hoverOpacity?: number;
+  /** Fill of strips two states both claim. */
   disputedFill?: string;
+  /** Border of those strips. */
   disputedStroke?: string;
   /** Name color, outline around names, font family and weights */
   label?: string;
+  /** Outline color around names. */
   labelHalo?: string;
+  /** Font family of names. */
   labelFont?: string;
+  /** Font weight of state names. */
   stateLabelWeight?: number;
+  /** Font weight of district and pincode names. */
   districtLabelWeight?: number;
-  /** Panels, search box, tooltip and popup */
+  /** Background of the panel, search box, dropdowns, tooltip and popup. */
   surface?: string;
+  /** Text color on those surfaces. */
   text?: string;
+  /** Corner radius in pixels of those cards. */
   radius?: number;
+  /** Border color of those cards. */
   border?: string;
+  /** Shadow of those cards (a CSS box-shadow). */
   shadow?: string;
 }
 export const INDIA_THEMES: Readonly<Record<string, IndiaTheme>> = {
@@ -48,11 +66,15 @@ export const INDIA_THEMES: Readonly<Record<string, IndiaTheme>> = {
   blueprint: { background: "#0b3d91", fill: "#1456b8", fillOpacity: 0.8, noData: "#1d4ea3", colors: ["#1d4ea3", "#3b82f6", "#93c5fd", "#dbeafe", "#ffffff"], stateStroke: "#ffffff", stateWidth: 1.4, districtStroke: "#bfdbfe", districtWidth: 0.5, pincodeStroke: "#93c5fd", pincodeWidth: 0.4, selected: "#fde047", selectedWidth: 3, hoverOpacity: 0.65, disputedFill: "#1d4ea3", disputedStroke: "#93c5fd", label: "#ffffff", labelHalo: "rgba(11,61,145,0.9)", surface: "#0f3f94", text: "#ffffff", radius: 2, border: "rgba(255,255,255,0.4)", shadow: "0 2px 10px rgba(0,0,0,0.4)" },
   paper: { background: "#fbf6e9", fill: "#f3e8c8", fillOpacity: 1, noData: "#ece3cb", colors: ["#fdf6e3", "#f3d9a4", "#e0a458", "#b4531f", "#5c1d0a"], stateStroke: "#3b2a1a", stateWidth: 1.3, districtStroke: "#9c8a6b", districtWidth: 0.6, pincodeStroke: "#b5a584", pincodeWidth: 0.5, selected: "#9a3412", selectedWidth: 3, hoverOpacity: 0.75, disputedFill: "#e8dcb5", disputedStroke: "#a8946a", label: "#2b1d0e", labelHalo: "rgba(251,246,233,0.92)", labelFont: "Georgia, 'Times New Roman', serif", surface: "#fffdf6", text: "#2b1d0e", radius: 6, border: "rgba(59,42,26,0.2)", shadow: "0 2px 8px rgba(59,42,26,0.3)" },
 };
-/** Resolve a preset name or a custom object into a complete theme. Unknown names throw. */
+/**
+ * Resolve a preset name or a custom object into a theme. Unknown names throw.
+ * "auto" (or no theme at all) is empty on purpose: nothing is written onto the map, so the map's own light or dark mode
+ * (`theme: "dark"` on the map, or `data-theme="dark"`) and your CSS variables decide. `{ extends: "auto", radius: 20 }` changes only what you list.
+ */
 export function resolveTheme(theme: string | IndiaTheme | undefined): IndiaTheme {
-  if (theme === undefined) return { ...INDIA_THEMES["light"]! };
+  if (theme === undefined || theme === "auto") return {};
   if (typeof theme === "string") { const t = INDIA_THEMES[theme]; if (!t) throw new Error(`unknown India theme "${theme}" (presets: ${Object.keys(INDIA_THEMES).join(", ")})`); return { ...t }; }
-  const base = theme.extends ? resolveTheme(theme.extends) : { ...INDIA_THEMES["light"]! };
+  const base = theme.extends ? resolveTheme(theme.extends) : { ...INDIA_THEMES["light"] };
   const { extends: _x, ...own } = theme; void _x;
   return { ...base, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)) };
 }
@@ -71,7 +93,7 @@ export function applyTheme(el: HTMLElement, theme: IndiaTheme): () => void {
   for (const [key, [name, unit]] of Object.entries(VARS)) {
     const v = (theme as Record<string, unknown>)[key];
     if (v === undefined || v === null) continue;
-    const text = typeof v === "number" ? `${v}${unit ?? ""}` : String(v);
+    const text = typeof v === "number" ? `${v}${unit ?? ""}` : typeof v === "string" ? v : "";
     if (!SAFE.test(text) || /url\s*\(|expression\s*\(|@|\\/i.test(text)) continue;
     el.style.setProperty(name, text); set.push(name);
   }

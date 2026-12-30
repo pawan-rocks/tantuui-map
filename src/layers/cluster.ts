@@ -39,7 +39,7 @@ export class ClusterIndex {
     const scale = 2 ** z / this.radius;
     const cells = new Map<number, Cluster & { sx: number; sy: number }>();
     for (let i = 0; i < this.xs.length; i++) {
-      const x = this.xs[i]!, y = this.ys[i]!;
+      const x = this.xs[i], y = this.ys[i];
       const key = Math.floor(x * scale) * 1_048_576 + Math.floor(y * scale);
       const c = cells.get(key);
       if (!c) cells.set(key, { x, y, sx: x, sy: y, count: 1, index: i, minX: x, minY: y, maxX: x, maxY: y });

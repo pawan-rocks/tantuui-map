@@ -1,12 +1,12 @@
 // The India layer: states, union territories, districts and (optionally) pincode areas as map features, with names that fit their region,
 // a chart (choropleth), themes, selection, search, tooltip and popup. Everything is a normal map feature, so CSS and the rest of the API work with it.
 import { Emitter } from "../emitter.js";
-import { addControl, type ControlPosition } from "../controls/stack.js";
+import { CONTROL_ORDER, addControl, type ControlPosition } from "../controls/stack.js";
 import type { FeatureId, LatLng, LatLngBounds, MapController, Unsubscribe } from "../types.js";
 import { INDIA_BOUNDS, findDistrict, findState, indiaCounts, indiaDisputed, indiaStates, searchIndia, type IndiaDistrict, type IndiaSearchResult, type IndiaState } from "./data.js";
 import { PincodeStore, type IndiaPincode, type IndiaPincodeOptions } from "./pincodes.js";
 import { makeScale, type BuiltScale, type IndiaScale } from "./scale.js";
-import { applyTheme, resolveTheme, type IndiaTheme } from "./theme.js";
+import { INDIA_THEMES, applyTheme, resolveTheme, type IndiaTheme } from "./theme.js";
 
 export type IndiaLevel = "states" | "districts" | "pincodes";
 export type IndiaContent = string | HTMLElement | null | undefined;
@@ -19,26 +19,35 @@ export interface IndiaValues {
   pincodes?: Record<string, number>;
 }
 export interface IndiaInfo {
+  /** The level the region was on when it was picked: "states", "districts" or "pincodes". */
   level: IndiaLevel;
+  /** The state or union territory. */
   state: IndiaState;
+  /** The district, for a district or pincode. */
   district?: IndiaDistrict;
+  /** The pincode area, at the pincode level. */
   pincode?: IndiaPincode;
   /** The value from `data`, when there is one */
   value?: number;
 }
 export interface IndiaLabelOptions {
+  /** Show state and union territory names (default true). */
   states?: boolean;
+  /** Show district names (default true). */
   districts?: boolean;
+  /** Show pincode numbers (default true). */
   pincodes?: boolean;
   /** Keep state names visible on the district map (default false) */
   statesOnDistricts?: boolean;
   /** Lowest zoom at which state / district names appear (default 0: as soon as the name fits) */
   stateMinZoom?: number;
+  /** Lowest zoom at which district names appear (default 0: as soon as the name fits). */
   districtMinZoom?: number;
   /** Size follows the room a region has (default true). false: every name is `size` pixels. */
   sizeByArea?: boolean;
   /** Smallest and largest name size in pixels when sized by area (default 8 and 22). A name that would be smaller than `minSize` is not drawn. */
   minSize?: number;
+  /** Largest name size in pixels when sized by area (default 22). */
   maxSize?: number;
   /** Size in pixels when `sizeByArea` is false (default 12) */
   size?: number;
@@ -46,17 +55,53 @@ export interface IndiaLabelOptions {
   scale?: number;
   /** State names in capitals with letter spacing (default true) */
   uppercaseStates?: boolean;
+  /** Name color (a CSS color). */
   color?: string;
+  /** Color of the outline around names that keeps them readable. */
   halo?: string;
+  /** Font weight of names (100 to 900). */
   weight?: number;
+  /** Font family of names. */
   family?: string;
 }
-export interface IndiaPanelOptions { position?: ControlPosition; className?: string }
-export interface IndiaLegendOptions { title?: string; format?: (value: number) => string }
-export interface IndiaSearchBoxOptions { position?: ControlPosition; placeholder?: string; limit?: number; className?: string }
+export interface IndiaBorders {
+  /** Draw district outlines on the state map. */
+  districts?: boolean;
+  /** Draw pincode outlines on the state and district maps from zoom 7 (or `{ minZoom }`). Loads pincode data. */
+  pincodes?: boolean | { minZoom?: number };
+}
+export interface IndiaPickerOptions {
+  /** Corner of the map (default "top-left"). */
+  position?: ControlPosition;
+  /** Extra CSS class(es) on the dropdowns. */
+  className?: string;
+}
+export interface IndiaPanelOptions {
+  /** Corner of the map (default "bottom-left"). */
+  position?: ControlPosition;
+  /** Extra CSS class(es) on the panel. */
+  className?: string;
+}
+export interface IndiaLegendOptions {
+  /** Heading of the color bar. */
+  title?: string;
+  /** How numbers are written (default compact: 1.2M). */
+  format?: (value: number) => string;
+}
+export interface IndiaSearchBoxOptions {
+  /** Corner of the map (default "top-left"). */
+  position?: ControlPosition;
+  /** Text shown in the empty box. */
+  placeholder?: string;
+  /** Most results to list (default 8). */
+  limit?: number;
+  /** Extra CSS class(es) on the box. */
+  className?: string;
+}
 export interface IndiaTooltipOptions {
   /** Content for a region: text, or an element you built (never parsed as HTML). Return nothing for no tooltip. */
   render?: (info: IndiaInfo) => IndiaContent;
+  /** Extra CSS class(es) on the tooltip. */
   className?: string;
   /** [x, y] pixels from the pointer (default [14, 16]) */
   offset?: readonly [number, number];
@@ -64,7 +109,9 @@ export interface IndiaTooltipOptions {
   follow?: boolean;
 }
 export interface IndiaPopupOptions {
+  /** Content for a region: text, or an element you built. Return nothing for no popup. */
   render?: (info: IndiaInfo) => IndiaContent;
+  /** Extra CSS class(es) on the popup content. */
   className?: string;
 }
 export interface IndiaLayerOptions {
@@ -72,11 +119,13 @@ export interface IndiaLayerOptions {
   level?: "auto" | IndiaLevel;
   /** Zoom at which districts take over from states in "auto" mode (default 6) */
   districtZoom?: number;
+  /** Names on the map: true (default), false, or an options object. */
   labels?: boolean | IndiaLabelOptions;
   /** Values to color the regions by (a choropleth chart) */
   data?: IndiaValues;
+  /** How values become colors: `colors`, `steps`, `domain`, `scale: "log"`, `noData`. */
   scale?: IndiaScale;
-  /** A preset name ("light", "dark", "ocean", "forest", "sunset", "mono", "blueprint", "paper") or your own theme object */
+  /** A preset name ("light", "dark", "ocean", "forest", "sunset", "mono", "blueprint", "paper"), your own theme object, or "auto" (the default: follow the map's light or dark mode and your CSS) */
   theme?: string | IndiaTheme;
   /** The card with the breadcrumb, totals and legend (default true), or where to put it */
   panel?: boolean | IndiaPanelOptions;
@@ -96,8 +145,20 @@ export interface IndiaLayerOptions {
   states?: readonly string[];
   /** Draw the strips that two states both claim (default true) */
   disputed?: boolean;
-  /** Pincode areas: where the files are and when they show. Without this there is no pincode level. */
-  pincodes?: IndiaPincodeOptions;
+  /**
+   * Pincode areas (19,312, shipped with the library and loaded one state at a time). true, or options. Adds the pincode level (from `minZoom`, default 9)
+   * and pincode search. Without this there is no pincode level.
+   */
+  pincodes?: boolean | IndiaPincodeOptions;
+  /**
+   * Borders to draw at every level, not only at their own. `districts: true` outlines districts on the state map.
+   * `pincodes: true` outlines pincode areas from zoom 7 (or `{ minZoom }`) on the state and district maps; this loads pincode data (it does not need `pincodes`).
+   */
+  borders?: IndiaBorders;
+  /** false: regions ignore the pointer (no hover, tooltip, popup, click). Default true. */
+  interactive?: boolean;
+  /** Two dropdowns (state or union territory, then district) that select and zoom. false (default), true, or where to put them. */
+  picker?: boolean | IndiaPickerOptions;
   /** false hides the map's tile layers (a plain chart on your page background); they come back when the layer is removed */
   basemap?: boolean;
   /** Zoom the map to India (or to `states`) when the layer is created (default true) */
@@ -121,17 +182,25 @@ export interface IndiaEvents {
 export interface IndiaLayer {
   /** The level on screen now */
   readonly level: IndiaLevel;
+  /** What is selected now, or null. */
   readonly selected: IndiaInfo | null;
+  /** The states and union territories on this layer. */
   readonly states: readonly IndiaState[];
   /** Keys of `data` that matched no region (typos, old names) */
   readonly unmatched: readonly string[];
+  /** The theme in use, fully resolved. */
   readonly theme: IndiaTheme;
   /** Numbers shown on screen: states, union territories, districts, loaded pincode areas */
   counts(): { states: number; unionTerritories: number; regions: number; districts: number; pincodes: number };
   /** Replace the chart values. Returns the keys that matched nothing. */
   setData(data: IndiaValues | null, scale?: IndiaScale): string[];
+  /** Switch theme (a preset name or an object) without rebuilding the layer. */
   setTheme(theme: string | IndiaTheme): void;
+  /** Show "states", "districts" or "pincodes", or "auto" to follow the zoom. */
   setLevel(level: "auto" | IndiaLevel): void;
+  /** Turn the extra borders on or off (see `borders`). Pincode borders load pincode data the first time they are switched on. */
+  setBorders(borders: IndiaBorders): void;
+  /** Change the name options, or pass true or false. */
   setLabels(labels: boolean | IndiaLabelOptions): void;
   /** Search states, union territories, districts and (when the pincode files are set up) pincodes */
   search(query: string, options?: { limit?: number }): Promise<IndiaSearchResult[]>;
@@ -143,8 +212,11 @@ export interface IndiaLayer {
   selectPincode(code: string, options?: { animate?: boolean }): Promise<IndiaInfo | null>;
   /** Clear the selection and show all of India (or all of `states`) */
   reset(options?: { animate?: boolean }): void;
+  /** Show or hide everything the layer drew. */
   setVisible(visible: boolean): void;
+  /** Subscribe to select, click, hover, levelchange and error. Returns an unsubscribe function. */
   on<K extends keyof IndiaEvents>(type: K, listener: (event: IndiaEvents[K]) => void): Unsubscribe;
+  /** Remove the layer, its names, cards and listeners. */
   destroy(): void;
 }
 
@@ -171,16 +243,21 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
   }
   if (states.some((s) => map.features.get(`${prefix}s-${s.code}`))) throw new Error(`an India layer with the id prefix "${prefix}" already exists on this map; pass a different idPrefix`);
   const districtZoom = options.districtZoom ?? 6;
-  const store = options.pincodes ? new PincodeStore(options.pincodes) : null;
-  const pincodeZoom = options.pincodes?.minZoom ?? 9;
+  const pinOpt: IndiaPincodeOptions | null = options.pincodes ? (typeof options.pincodes === "object" ? options.pincodes : {}) : null;
+  let borders: IndiaBorders = { ...options.borders };
+  const pinLineZoom = () => (typeof borders.pincodes === "object" ? borders.pincodes.minZoom ?? 7 : 7);
+  let store: PincodeStore | null = pinOpt || borders.pincodes ? new PincodeStore(pinOpt ?? {}) : null;
+  const pincodeZoom = pinOpt?.minZoom ?? 9;
+  const interactive = options.interactive !== false;
   let levelOption: "auto" | IndiaLevel = options.level ?? "auto";
-  if (levelOption === "pincodes" && !store) throw new Error('level "pincodes" needs the `pincodes` option (where the pincode files are)');
+  if (levelOption === "pincodes" && !store) throw new Error('level "pincodes" needs the `pincodes` option');
   const fmt = options.format ?? ((typeof options.legend === "object" && options.legend.format) || compact);
 
   // ---- theme and basemap
   let theme = resolveTheme(options.theme);
-  // Without a `theme` option nothing is written inline, so your own CSS variables (and the defaults in maps.css) apply
-  let undoTheme = options.theme === undefined ? () => {} : applyTheme(container, theme);
+  // With no theme, or "auto", nothing is written inline: the map's light or dark mode and your own CSS variables (and the defaults in maps.css) apply
+  let undoTheme = applyTheme(container, theme);
+  const preset = () => INDIA_THEMES[container.getAttribute("data-theme") === "dark" ? "dark" : "light"];
   const hiddenTiles: string[] = [];
   if (options.basemap === false) for (const id of map.layers.list()) { map.layers.setVisible(id, false); hiddenTiles.push(id); }
   container.classList.add("tui-india");
@@ -208,7 +285,7 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
     for (const k of Object.keys(values.districts ?? {})) { const [a, b] = split(k); if (!(a ? findDistrict(b, a) : findDistrict(k))) unmatched.push(k); }
     for (const k of Object.keys(values.pincodes ?? {})) if (!/^\d{6}$/.test(k)) unmatched.push(k);
     const nums = [...Object.values(values.states ?? {}), ...Object.values(values.districts ?? {}), ...Object.values(values.pincodes ?? {})].filter((v) => Number.isFinite(v));
-    scale = nums.length ? makeScale(nums, scaleOpt, theme.colors ?? ["#eef2ff", "#4f46e5"], theme.noData ?? "#e5e7eb") : null;
+    scale = nums.length ? makeScale(nums, scaleOpt, theme.colors ?? preset().colors ?? ["#eef2ff", "#4f46e5"], theme.noData ?? preset().noData ?? "#e5e7eb") : null;
     container.classList.toggle(CHART, !!scale);
   }
 
@@ -232,7 +309,7 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
   const propsFor = (info: IndiaInfo, kind: string) => {
     const cv = colorValueOf(info);
     const color = scale ? (cv !== undefined && Number.isFinite(cv) ? scale.color(cv) : scale.noData) : undefined;
-    const props: Record<string, unknown> = { name: nameOf(info), kind, className: kind === "india-state" ? "tui-india-state" : kind === "india-pincode" ? "tui-india-pincode" : "tui-india-district", state: info.state.code };
+    const props: Record<string, unknown> = { pane: "base", name: nameOf(info), kind, className: kind === "india-state" ? "tui-india-state" : kind === "india-pincode" ? "tui-india-pincode" : "tui-india-district", state: info.state.code };
     const v = valueOf(info); if (v !== undefined) props["value"] = v;
     if (color) props["style"] = { fill: color };
     return props;
@@ -240,7 +317,8 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
   const infoOf = (s: IndiaState, d?: IndiaDistrict, p?: IndiaPincode): IndiaInfo => ({ level: p ? "pincodes" : d ? "districts" : "states", state: s, ...(d ? { district: d } : {}), ...(p ? { pincode: p } : {}) });
   const labelItems: LabelItem[] = [];
   const labelHost = el("div", "tui-india-labels");
-  const removeLabelHost = surface.addOverlay(labelHost, 6);
+  // Names sit above the regions (the "base" pane, z 1) and below every other shape, marker, point layer and popup (z 3 and up)
+  const removeLabelHost = surface.addOverlay(labelHost, 2);
   const mkLabel = (kind: LabelItem["kind"], text: string, at: LatLng, area: number, room: readonly [number, number], short?: string): LabelItem => {
     const e = el("span", `tui-india-label tui-india-label--${kind}`, text); e.hidden = true; labelHost.append(e);
     return { el: e, at, text, kind, area, room, level: kind === "state" ? 0 : kind === "district" ? 1 : 2, ...(short ? { short } : {}) };
@@ -249,17 +327,17 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
     for (const s of states) for (const d of s.districts) {
       const id = idOfDistrict(d); ids.push(id);
       const info = infoOf(s, d); infoById.set(id, info);
-      map.features.add({ id, geometry: d.geometry, properties: propsFor(info, "india-district") });
+      map.features.add({ id, geometry: d.geometry, interactive, properties: propsFor(info, "india-district") });
     }
     if (options.disputed !== false) indiaDisputed().forEach((x, i) => {
       if (!x.states.some((c) => states.some((s) => s.code === c))) return;
       const id = `${prefix}x-${i}`; ids.push(id);
-      map.features.add({ id, geometry: x.geometry, interactive: false, properties: { kind: "india-disputed", className: "tui-india-disputed", name: x.name } });
+      map.features.add({ id, geometry: x.geometry, interactive: false, properties: { pane: "base", kind: "india-disputed", className: "tui-india-disputed", name: x.name } });
     });
     for (const s of states) {
       const id = idOfState(s); ids.push(id);
       const info = infoOf(s); infoById.set(id, info);
-      map.features.add({ id, geometry: s.geometry, properties: propsFor(info, "india-state") });
+      map.features.add({ id, geometry: s.geometry, interactive, properties: propsFor(info, "india-state") });
     }
     for (const s of states) {
       labelItems.push(mkLabel("state", s.name, s.label, s.area, s.room, s.short));
@@ -280,16 +358,25 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
   const computeLevel = (): IndiaLevel => {
     if (levelOption !== "auto") return levelOption;
     const z = map.view.getZoom();
-    return store && z >= pincodeZoom ? "pincodes" : z >= districtZoom ? "districts" : "states";
+    return pinOpt && z >= pincodeZoom ? "pincodes" : z >= districtZoom ? "districts" : "states";
   };
   function syncLevel(force = false) {
     const next = computeLevel();
-    if (!force && next === level) return;
+    if (!force && next === level) { syncBorders(); return; }
     const changed = next !== level;
     level = next;
     for (const [k, c] of Object.entries(CLASS)) container.classList.toggle(c, k === level);
     if (changed) { drawPanel(); emitter.emit("levelchange", { level }); }
-    if (level === "pincodes") void loadVisiblePincodes();
+    syncBorders();
+  }
+  /** Classes for the extra borders; pincode data loads (after a short pause, so a zoom animation does not start many loads) when they are needed */
+  let loadTimer = 0;
+  function syncBorders() {
+    const lines = !!borders.pincodes && map.view.getZoom() >= pinLineZoom();
+    container.classList.toggle("tui-india--district-borders", !!borders.districts);
+    container.classList.toggle("tui-india--pincode-borders", !!borders.pincodes);
+    container.classList.toggle("tui-india--pin-lines", lines);
+    if (store && (level === "pincodes" || lines)) { clearTimeout(loadTimer); loadTimer = window.setTimeout(() => void loadVisiblePincodes(), 120); }
   }
 
   // ---- pincode areas
@@ -307,9 +394,9 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
       for (const p of list) {
         const id = idOfPin(p), info = infoOf(s, p.district, p); info.level = "pincodes";
         infoById.set(id, info); pinById.set(p.code, p);
-        map.features.add({ id, geometry: p.geometry, properties: propsFor(info, "india-pincode") });
+        map.features.add({ id, geometry: p.geometry, interactive, properties: propsFor(info, "india-pincode") });
         entry.ids.push(id); ids.push(id);
-        if (options.pincodes?.labels !== false) entry.labels.push(mkLabel("pincode", p.code, p.label, 0, p.room));
+        if (pinOpt?.labels !== false) entry.labels.push(mkLabel("pincode", p.code, p.label, 0, p.room));
       }
       labelItems.push(...entry.labels); pinCount += list.length;
       loaded.set(s.code, entry);
@@ -360,13 +447,12 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
     const taken: { x0: number; y0: number; x1: number; y1: number }[] = [];
     const o = labelOpt;
     for (const it of labelItems) {
-      let show = false, k = 1;
       const kind = it.kind;
+      let show: boolean;
       if (kind === "state") show = o.states && z >= o.stateMinZoom && (level === "states" || (o.statesOnDistricts && level !== "pincodes"));
       else if (kind === "district") show = o.districts && z >= o.districtMinZoom && level === "districts";
       else show = o.pincodes && level === "pincodes";
       let text = it.text;
-      let w = 0, h = 0;
       if (show) {
         const p = surface!.latLngToPoint(it.at);
         if (p.x < -60 || p.y < -30 || p.x > width + 60 || p.y > height + 30) show = false;
@@ -380,9 +466,10 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
           if (size < o.minSize * o.scale && o.sizeByArea) show = false;
           else if (!o.sizeByArea && (roomW < text.length * wide * size * 0.7 || roomH < size * 1.1)) show = false;
           else {
-            k = size / BASE; w = text.length * wide * size + 6; h = size * 1.2;
+            const k = size / BASE, w = text.length * wide * size + 6, h = size * 1.2;
             const r = { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - h / 2, y1: p.y + h / 2 };
-            if (taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0)) show = false;
+            if (r.x1 < 0 || r.y1 < 0 || r.x0 > width || r.y0 > height) show = false;
+            else if (taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0)) show = false;
             else { taken.push(r); if (it.el.textContent !== text) it.el.textContent = text; it.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) scale(${k.toFixed(3)})`; }
           }
         }
@@ -401,7 +488,7 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
     if (map.features.get(SEL)) map.features.remove(SEL);
     if (!selected) return;
     const geometry = (selected.pincode ?? selected.district ?? selected.state).geometry;
-    map.features.add({ id: SEL, geometry, interactive: false, properties: { kind: "india-selected", className: "tui-india-selected" } });
+    map.features.add({ id: SEL, geometry, interactive: false, properties: { pane: "base", kind: "india-selected", className: "tui-india-selected" } });
   }
   function raiseSelection() { if (selected && map.features.get(SEL)) drawSelection(); }
   function select(target: IndiaTarget | null, o: { zoom?: boolean; animate?: boolean } = {}): IndiaInfo | null {
@@ -423,14 +510,14 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
     selected = withValue(infoOf(st, pin.district, pin));
     drawSelection();
     if (o.zoom !== false) {
-      const g = pin.geometry.coordinates.flatMap((p) => p[0]!);
-      fit([Math.min(...g.map((c) => c[1]!)), Math.min(...g.map((c) => c[0]!)), Math.max(...g.map((c) => c[1]!)), Math.max(...g.map((c) => c[0]!))], o.animate ?? true);
+      const g = pin.geometry.coordinates.flatMap((p) => p[0]);
+      fit([Math.min(...g.map((c) => c[1])), Math.min(...g.map((c) => c[0])), Math.max(...g.map((c) => c[1])), Math.max(...g.map((c) => c[0]))], o.animate ?? true);
     }
     drawPanel(); emitter.emit("select", selected);
     return selected;
   }
   async function selectPincode(code: string, o: { animate?: boolean } = {}): Promise<IndiaInfo | null> {
-    if (!store) throw new Error("pincodes are not set up: pass the `pincodes` option");
+    if (!store) throw new Error("pincodes are not switched on: pass `pincodes: true`");
     const hit = (await store.index()).find((p) => p.code === code);
     const st = hit ? states.find((s) => s.code === hit.state) : undefined;
     if (!st) return null;
@@ -462,8 +549,8 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
   let pointer = { x: 0, y: 0 }, tipOn = false, tipAt: LatLng | null = null;
   const placeTip = () => {
     const [ox, oy] = tipOpt?.offset ?? [14, 16];
-    const { width, height } = surface!.getSize();
-    const at = tipOpt?.follow === false && tipAt ? surface!.latLngToPoint(tipAt) : pointer;
+    const { width, height } = surface.getSize();
+    const at = tipOpt?.follow === false && tipAt ? surface.latLngToPoint(tipAt) : pointer;
     const w = tip.offsetWidth, h = tip.offsetHeight;
     let x = at.x + ox, y = at.y + oy;
     if (x + w > width - 6) x = at.x - ox - w; if (y + h > height - 6) y = at.y - oy - h;
@@ -486,11 +573,11 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
   const totals = () => { const c = indiaCounts(); return `${c.states} states \u00b7 ${c.unionTerritories} union territories \u00b7 ${c.districts} districts`; };
   function drawPanel() {
     if (!panelOpt) return;
-    if (!panel) { panel = el("div", `tui-india-panel ${classTokens(panelOpt.className).join(" ")}`.trim()); removePanel = addControl(map, panel, panelOpt.position ?? "bottom-left"); }
+    if (!panel) { panel = el("div", `tui-india-panel ${classTokens(panelOpt.className).join(" ")}`.trim()); removePanel = addControl(map, panel, panelOpt.position ?? "bottom-left", { order: CONTROL_ORDER.panel }); }
     const crumbs = el("nav", "tui-india-crumbs"); crumbs.setAttribute("aria-label", "Region");
     const crumb = (text: string, on?: () => void) => { const b = el(on ? "button" : "span", "", text); if (on) { (b as HTMLButtonElement).type = "button"; b.addEventListener("click", on); } else b.setAttribute("aria-current", "true"); return b; };
     const sep = () => el("i", "", "\u203a");
-    const top = options.states?.length === 1 ? states[0]!.name : "India";
+    const top = options.states?.length === 1 ? states[0].name : "India";
     const s = selected;
     if (!s) crumbs.append(crumb(top));
     else {
@@ -557,9 +644,9 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
       list.hidden = !results.length; input.setAttribute("aria-expanded", String(!!results.length));
     };
     const choose = async (r: IndiaSearchResult) => { close(); input.value = r.name; input.blur(); await goTo(r); };
-    input.addEventListener("input", async () => {
-      const my = ++seq; const r = await search(input.value, { limit: searchOpt.limit ?? 8 });
-      if (my !== seq) return; results = r; active = r.length ? 0 : -1; paint();
+    input.addEventListener("input", () => {
+      const my = ++seq;
+      void search(input.value, { limit: searchOpt.limit ?? 8 }).then((r) => { if (my !== seq) return; results = r; active = r.length ? 0 : -1; paint(); });
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (results.length) { active = (active + (e.key === "ArrowDown" ? 1 : -1) + results.length) % results.length; paint(); } }
@@ -568,8 +655,35 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
       e.stopPropagation();
     });
     input.addEventListener("blur", () => setTimeout(close, 120));
-    removeSearch = addControl(map, root, searchOpt.position ?? "top-left");
+    removeSearch = addControl(map, root, searchOpt.position ?? "top-left", { order: CONTROL_ORDER.search });
   }
+
+  // ---- picker: state (or union territory) and district dropdowns
+  const pickerOpt: IndiaPickerOptions | null = !options.picker ? null : typeof options.picker === "object" ? options.picker : {};
+  let removePicker: (() => void) | null = null;
+  if (pickerOpt) {
+    const root = el("div", `tui-india-picker ${classTokens(pickerOpt.className).join(" ")}`.trim());
+    const st = el("select", "tui-select"); st.setAttribute("aria-label", "State or union territory");
+    const di = el("select", "tui-select"); di.setAttribute("aria-label", "District"); di.disabled = true;
+    const opt = (value: string, text: string) => Object.assign(document.createElement("option"), { value, textContent: text });
+    const group = (label: string, list: readonly IndiaState[]) => { const g = document.createElement("optgroup"); g.label = label; g.append(...list.map((x) => opt(x.code, `${x.name} (${x.districts.length})`))); return g; };
+    st.append(opt("", `All of India (${states.length})`), group("States", states.filter((x) => x.kind === "state")), group("Union territories", states.filter((x) => x.kind === "ut")));
+    const fill = (code: string) => {
+      const x = states.find((y) => y.code === code);
+      di.replaceChildren(opt("", x ? `All ${x.districts.length} districts` : "All districts"), ...(x?.districts ?? []).map((d) => opt(d.code, d.name)));
+      di.disabled = !x;
+    };
+    fill("");
+    st.addEventListener("change", () => { fill(st.value); if (st.value) select({ state: st.value }); else reset(); });
+    di.addEventListener("change", () => { if (di.value) select({ district: di.value }); else if (st.value) select({ state: st.value }); });
+    emitter.on("select", (i) => { st.value = i?.state.code ?? ""; fill(i?.state.code ?? ""); di.value = i?.district?.code ?? ""; });
+    root.append(st, di);
+    removePicker = addControl(map, root, pickerOpt.position ?? "top-left", { order: CONTROL_ORDER.search + 1 });
+  }
+
+  // With "auto" the chart colors follow the map's light or dark mode, so watch it
+  const modeWatcher = typeof MutationObserver === "function" ? new MutationObserver(() => { if (Object.keys(theme).length === 0 || !theme.colors) { applyValues(); restyle(); scheduleLabels(); } }) : null;
+  modeWatcher?.observe(container, { attributes: true, attributeFilter: ["data-theme"] });
 
   // ---- start
   syncLevel(true);
@@ -583,7 +697,7 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
     get selected() { return selected; },
     states,
     get unmatched() { return unmatched; },
-    get theme() { return theme; },
+    get theme() { return { ...preset(), ...theme }; },
     counts() { return { states: states.filter((s) => s.kind === "state").length, unionTerritories: states.filter((s) => s.kind === "ut").length, regions: states.length, districts: states.reduce((n, s) => n + s.districts.length, 0), pincodes: pinCount }; },
     setData(data, s) {
       values = data ?? {};
@@ -593,7 +707,8 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
       return [...unmatched];
     },
     setTheme(t) { undoTheme(); theme = resolveTheme(t); undoTheme = applyTheme(container, theme); applyValues(); restyle(); scheduleLabels(); },
-    setLevel(l) { if (l === "pincodes" && !store) throw new Error('level "pincodes" needs the `pincodes` option'); levelOption = l; syncLevel(); scheduleLabels(); },
+    setLevel(l) { if (l === "pincodes" && !store) throw new Error('level "pincodes" needs `pincodes: true`'); levelOption = l; syncLevel(); scheduleLabels(); },
+    setBorders(b) { borders = { ...b }; if (borders.pincodes && !store) store = new PincodeStore(pinOpt ?? {}); syncBorders(); },
     setLabels(l) { setLabelOpt(l); scheduleLabels(); },
     search, select, goTo, selectPincode, reset,
     setVisible(visible) {
@@ -607,8 +722,8 @@ export function createIndiaLayer(map: MapController, options: IndiaLayerOptions 
         for (const id of [...ids, SEL]) if (map.features.get(id)) map.features.remove(id);
         for (const id of hiddenTiles) if (map.layers.list().includes(id)) map.layers.setVisible(id, true);
       }
-      removeLabelHost(); removeTip(); removePanel?.(); removeSearch?.(); undoTheme();
-      container.classList.remove("tui-india", CHART, ...Object.values(CLASS));
+      removeLabelHost(); removeTip(); removePanel?.(); removeSearch?.(); removePicker?.(); clearTimeout(loadTimer); modeWatcher?.disconnect(); undoTheme();
+      container.classList.remove("tui-india", CHART, ...Object.values(CLASS), "tui-india--district-borders", "tui-india--pincode-borders", "tui-india--pin-lines");
       emitter.clear(); ids.length = 0; infoById.clear(); labelItems.length = 0;
     },
   };

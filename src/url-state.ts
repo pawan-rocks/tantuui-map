@@ -17,7 +17,7 @@ export function parseUrlView(hash: string, key = "map"): { center: LatLng; zoom:
   const value = part ? part[1] : /^[\d.]+\/-?[\d.]+\/-?[\d.]+$/.test(raw) ? raw : undefined;
   const m = value && /^(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(value);
   if (!m) return null;
-  const zoom = +m[1]!, lat = +m[2]!, lng = +m[3]!;
+  const zoom = +m[1], lat = +m[2], lng = +m[3];
   return zoom >= 0 && zoom <= 30 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { center: [lat, lng], zoom } : null;
 }
 

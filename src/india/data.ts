@@ -48,8 +48,8 @@ interface Raw {
   districts: (RawRegion & { t: string })[];
   disputed: { s: string[]; n: string; g: number[][][] }[];
 }
-export const decodeRings = (g: number[][][]): number[][][][] => g.map((poly) => poly.map((r) => { const out: number[][] = []; let x = 0, y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]!; y += r[i + 1]!; out.push([x / 1e4, y / 1e4]); } return out; }));
-const ll = (p: number[]): LatLng => [p[1]! / 1e4, p[0]! / 1e4];
+export const decodeRings = (g: number[][][]): number[][][][] => g.map((poly) => poly.map((r) => { const out: number[][] = []; let x = 0, y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; out.push([x / 1e4, y / 1e4]); } return out; }));
+const ll = (p: number[]): LatLng => [p[1] / 1e4, p[0] / 1e4];
 let cache: { states: IndiaState[]; districts: IndiaDistrict[]; disputed: IndiaDisputed[] } | null = null;
 function load() {
   if (cache) return cache;
@@ -57,14 +57,14 @@ function load() {
   const byCode = new Map<string, IndiaState>();
   const states: IndiaState[] = raw.states.map((s) => {
     const districts: IndiaDistrict[] = [];
-    const st: IndiaState = { code: s.c, name: s.n, short: s.s, kind: s.t ? "ut" : "state", label: ll(s.l), room: [s.r[0]! / 1e4, s.r[1]! / 1e4], bounds: s.b.map((v) => v / 1e4) as unknown as LatLngBounds, area: s.a / 1e4, geometry: { type: "MultiPolygon", coordinates: decodeRings(s.g) }, districts };
+    const st: IndiaState = { code: s.c, name: s.n, short: s.s, kind: s.t ? "ut" : "state", label: ll(s.l), room: [s.r[0] / 1e4, s.r[1] / 1e4], bounds: s.b.map((v) => v / 1e4) as unknown as LatLngBounds, area: s.a / 1e4, geometry: { type: "MultiPolygon", coordinates: decodeRings(s.g) }, districts };
     byCode.set(s.c, st);
     return st;
   });
   const districts: IndiaDistrict[] = raw.districts.map((d) => {
     const st = byCode.get(d.t)!;
     const parts = decodeRings(d.g);
-    const dist: IndiaDistrict = { code: d.c, name: d.n, state: st, label: ll(d.l), room: [d.r[0]! / 1e4, d.r[1]! / 1e4], bounds: d.b.map((v) => v / 1e4) as unknown as LatLngBounds, area: d.a / 1e4, geometry: parts.length === 1 ? { type: "Polygon", coordinates: parts[0]! } : { type: "MultiPolygon", coordinates: parts } };
+    const dist: IndiaDistrict = { code: d.c, name: d.n, state: st, label: ll(d.l), room: [d.r[0] / 1e4, d.r[1] / 1e4], bounds: d.b.map((v) => v / 1e4) as unknown as LatLngBounds, area: d.a / 1e4, geometry: parts.length === 1 ? { type: "Polygon", coordinates: parts[0] } : { type: "MultiPolygon", coordinates: parts } };
     (st.districts as IndiaDistrict[]).push(dist);
     return dist;
   });
@@ -77,7 +77,14 @@ export function indiaStates(): readonly IndiaState[] { return load().states; }
 export function indiaDistricts(): readonly IndiaDistrict[] { return load().districts; }
 /** Disputed strips between states (drawn apart from every state) */
 export function indiaDisputed(): readonly IndiaDisputed[] { return load().disputed; }
-export interface IndiaCounts { states: number; unionTerritories: number; /** states + union territories */ regions: number; districts: number; byState: Record<string, number> }
+export interface IndiaCounts {
+  states: number;
+  unionTerritories: number;
+  /** states + union territories */
+  regions: number;
+  districts: number;
+  byState: Record<string, number>;
+}
 /** How many states, union territories and districts the data holds */
 export function indiaCounts(): IndiaCounts {
   const d = load();

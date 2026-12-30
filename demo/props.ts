@@ -4,12 +4,12 @@ import "@tantuui/maps/maps.css";
 import "./studio.css";
 import { createMap, type LatLng, type LatLngBounds, type TantuMap } from "@tantuui/maps";
 import { createHeatmapLayer, createPointLayer, type HeatmapLayer, type PointLayer } from "@tantuui/maps/layers";
+import { gaussianPoints } from "@tantuui/maps/geo";
 import { $, btn, card, h, note, row, seg, sw, toast } from "./ui";
 
 const DELHI: LatLng = [28.6139, 77.209];
 const REGION: LatLngBounds = [27.9, 76.6, 29.3, 78.0];
 const FLAG = `data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M10 4v40" stroke="#334155" stroke-width="4" stroke-linecap="round"/><path d="M12 6h26l-6 9 6 9H12z" fill="#f97316"/></svg>')}`;
-const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 
 // ---------------------------------------------------------------- state: one object per group, with the library's own defaults
 const S = {
@@ -84,14 +84,14 @@ function drawPoints() {
   points?.destroy(); points = null;
   const p = S.points; if (!p.n) return;
   points = createPointLayer(map, { renderer: p.renderer as "auto", cluster: p.cluster ? { radius: p.radius, maxZoom: p.clusterMaxZoom } : false, color: p.color, size: p.size, clusterClick: p.clusterClick as "zoom" });
-  points.setData(Array.from({ length: p.n }, (_, i) => ({ id: `p${i}`, position: [DELHI[0] + gauss() * 0.08, DELHI[1] + gauss() * 0.08] as LatLng, properties: { name: `Point ${i}` } })));
+  points.setData(gaussianPoints(DELHI, p.n, 0.08).map((position, i) => ({ id: `p${i}`, position, properties: { name: `Point ${i}` } })));
   refreshCode();
 }
 function drawHeat() {
   heat?.destroy(); heat = null;
   const k = S.heat; if (!k.on) return;
   heat = createHeatmapLayer(map, { radius: k.radius, blur: k.blur, opacity: k.opacity, minOpacity: k.minOpacity, ...(k.maxIntensity ? { maxIntensity: k.maxIntensity } : {}) });
-  heat.setData(Array.from({ length: 4000 }, () => ({ position: [DELHI[0] + gauss() * 0.05, DELHI[1] + gauss() * 0.05] as LatLng, weight: 0.3 + Math.random() })));
+  heat.setData(gaussianPoints(DELHI, 4000, 0.05).map((position) => ({ position, weight: 0.3 + Math.random() })));
   refreshCode();
 }
 

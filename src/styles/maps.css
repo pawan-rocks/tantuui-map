@@ -279,7 +279,7 @@
   --tui-india-border: transparent;
   --tui-india-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
 }
-.tui-map[data-theme="dark"] { --tui-india-state-stroke: #cbd5e1; --tui-india-district-stroke: #94a3b8; --tui-india-label: #f1f5f9; --tui-india-label-halo: rgba(15, 23, 42, 0.85); }
+.tui-map[data-theme="dark"] { --tui-india-state-stroke: #cbd5e1; --tui-india-district-stroke: #94a3b8; --tui-india-pincode-stroke: #64748b; --tui-india-label: #f1f5f9; --tui-india-label-halo: rgba(15, 23, 42, 0.85); --tui-india-fill: #1e293b; --tui-india-no-data: #1f2937; --tui-india-disputed-fill: #334155; --tui-india-disputed-stroke: #64748b; --tui-india-selected: #fbbf24; }
 /* Regions. No filters or shadows on SVG shapes: a filter is clipped to the shape's box and shows as a rectangle. */
 .tui-india-state .tui-path, .tui-india-district .tui-path, .tui-india-pincode .tui-path { fill: var(--tui-india-fill); fill-opacity: var(--tui-india-fill-opacity); stroke-opacity: 1; stroke-linejoin: round; transition: fill 0.3s, fill-opacity 0.2s; }
 .tui-india-state .tui-path { stroke: var(--tui-india-state-stroke); stroke-width: var(--tui-india-state-width); }
@@ -330,3 +330,66 @@
 .tui-india-search-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 10px; border-radius: calc(var(--tui-india-radius) * 0.6); cursor: pointer; }
 .tui-india-search-list li.on, .tui-india-search-list li:hover { background: color-mix(in srgb, var(--tui-map-primary) 14%, transparent); }
 .tui-india-search-list small { opacity: 0.65; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Hidden controls keep their slot (an empty space) unless data-hidden="gone", so showing or hiding one never moves another */
+.tui-ctrl[data-hidden="space"] { visibility: hidden; pointer-events: none !important; }
+.tui-ctrl[data-hidden="gone"] { display: none; }
+
+/* Extra borders at every level (the `borders` option): districts on the state map, pincode areas on the state and district maps */
+.tui-india--district-borders.tui-india--states .tui-india-district { opacity: 1; visibility: visible; pointer-events: none !important; }
+.tui-india--district-borders.tui-india--states .tui-india-district .tui-path { fill-opacity: 0 !important; }
+.tui-india--pin-lines:not(.tui-india--pincodes) .tui-india-pincode { visibility: visible; pointer-events: none !important; }
+.tui-india--pin-lines:not(.tui-india--pincodes) .tui-india-pincode .tui-path { fill-opacity: 0 !important; }
+.tui-india-picker { display: flex; flex-direction: column; gap: 6px; width: min(300px, calc(100vw - 100px)); }
+.tui-map .tui-india-picker .tui-select { width: 100%; height: 38px; border-radius: var(--tui-india-radius); background-color: var(--tui-india-panel-bg, var(--tui-map-surface)); color: var(--tui-map-text); border: 1px solid var(--tui-india-border); box-shadow: var(--tui-india-shadow); }
+.tui-map .tui-india-picker .tui-select:disabled { opacity: 0.55; }
+
+/* Directions panel. It can sit in your own sidebar (outside the map element), so every value has a fallback and can be set on the panel itself:
+   --tui-dir-accent, --tui-dir-border, --tui-dir-text, --tui-dir-bg, --tui-dir-radius, --tui-dir-hover */
+.tui-dir {
+  --_accent: var(--tui-dir-accent, var(--tui-map-primary, #2563eb)); --_border: var(--tui-dir-border, var(--tui-map-border, rgba(100, 116, 139, 0.45)));
+  --_text: var(--tui-dir-text, var(--tui-map-text, #1f2937)); --_bg: var(--tui-dir-bg, var(--tui-map-surface, #fff)); --_radius: var(--tui-dir-radius, 8px);
+  --_hover: var(--tui-dir-hover, color-mix(in srgb, var(--_accent) 12%, transparent));
+  display: flex; flex-direction: column; gap: 8px; width: min(320px, calc(100vw - 100px)); padding: 10px 12px; border-radius: var(--tui-india-radius, 12px);
+  background: var(--_bg); color: var(--_text); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28); font: 13px/1.35 system-ui, sans-serif;
+}
+.tui-dir-head { font-weight: 700; font-size: 14px; }
+.tui-dir-row, .tui-dir-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.tui-dir-btn {
+  padding: 6px 11px; border: 1px solid var(--_border); border-radius: var(--_radius); background: transparent; color: inherit; font: inherit; font-weight: 500; line-height: 1.2; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+.tui-dir-btn:hover:not(:disabled) { background: var(--_hover); border-color: color-mix(in srgb, var(--_accent) 55%, var(--_border)); }
+.tui-dir-btn:active:not(:disabled) { transform: scale(0.97); }
+.tui-dir-btn:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+.tui-dir-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tui-dir-btn.on, .tui-dir-btn[aria-pressed="true"] { background: var(--_accent); border-color: var(--_accent); color: #fff; }
+.tui-dir-btn.on:hover:not(:disabled), .tui-dir-btn[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--_accent) 88%, #000); border-color: color-mix(in srgb, var(--_accent) 88%, #000); }
+.tui-dir-danger { color: #dc2626; }
+.tui-dir-danger:hover:not(:disabled) { background: color-mix(in srgb, #dc2626 12%, transparent); border-color: #dc2626; }
+.tui-dir-modes { gap: 0; }
+.tui-dir-modes .tui-dir-btn { border-radius: 0; margin-left: -1px; }
+.tui-dir-modes .tui-dir-btn:first-child { border-radius: var(--_radius) 0 0 var(--_radius); margin-left: 0; }
+.tui-dir-modes .tui-dir-btn:last-child { border-radius: 0 var(--_radius) var(--_radius) 0; }
+.tui-dir-modes .tui-dir-btn:hover:not(:disabled), .tui-dir-modes .tui-dir-btn:focus-visible, .tui-dir-modes .tui-dir-btn[aria-pressed="true"] { position: relative; z-index: 1; }
+.tui-dir-points { font-size: 12px; opacity: 0.75; }
+.tui-dir-summary[hidden], .tui-dir-steps[hidden] { display: none; }
+.tui-dir-steps { margin: 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; display: flex; flex-direction: column; gap: 2px; counter-reset: s; }
+.tui-dir-steps li { counter-increment: s; display: flex; justify-content: space-between; gap: 10px; padding: 5px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px; transition: background-color 0.12s; }
+.tui-dir-steps li::before { content: counter(s); opacity: 0.5; min-width: 1.4em; }
+.tui-dir-steps li span { flex: 1; } .tui-dir-steps small { opacity: 0.6; font-variant-numeric: tabular-nums; }
+.tui-dir-steps li:hover { background: var(--_hover); }
+.tui-dir--embedded { width: 100%; padding: 0; box-shadow: none; background: transparent; border-radius: 0; }
+
+/* Buttons on the map: one set of states for all of them (hover tint, press, keyboard focus) */
+.tui-ctrl-button { transition: background-color 0.15s, transform 0.1s, box-shadow 0.15s; }
+.tui-ctrl-button:hover:not(:disabled) { background: color-mix(in srgb, var(--tui-map-primary) 10%, var(--tui-map-surface)); filter: none; }
+.tui-ctrl-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.tui-search-go, .tui-search-clear, .tui-popup-close, .tui-basemap-item, .tui-menu-item, .tui-india-crumbs button, .tui-tool { transition: background-color 0.15s, opacity 0.15s, transform 0.1s; }
+.tui-search-go:active, .tui-search-clear:active, .tui-popup-close:active, .tui-india-crumbs button:active { transform: scale(0.94); }
+.tui-search-go:focus-visible, .tui-search-clear:focus-visible, .tui-popup-close:focus-visible, .tui-basemap-item:focus-visible, .tui-menu-item:focus-visible, .tui-india-crumbs button:focus-visible { outline: 2px solid var(--tui-map-primary); outline-offset: 1px; }
+.tui-popup-close { border-radius: 6px; opacity: 0.7; } .tui-popup-close:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+.tui-search-results li:hover { background: color-mix(in srgb, var(--tui-map-primary) 10%, transparent); }
+
+/* While the pointer is on a point or cluster, the shapes under it do not react (the point layer sets this class) */
+.tui-over-point .tui-vector-pane g { pointer-events: none !important; }

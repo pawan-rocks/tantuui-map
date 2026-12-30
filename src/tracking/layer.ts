@@ -18,6 +18,7 @@ export interface TrackingLayerOptions {
   showGeofences?: boolean;
   /** Text for the label (default: the id) */
   labelFor?: (asset: TrackedAsset) => string;
+  /** Stacking order among layers. */
   zIndex?: number;
 }
 

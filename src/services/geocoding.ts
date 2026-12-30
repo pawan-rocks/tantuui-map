@@ -12,8 +12,11 @@ export interface GeocodeResult {
 }
 
 export interface GeocodeOptions {
+  /** An AbortSignal to cancel the request. */
   signal?: AbortSignal;
+  /** Most results to return. */
   limit?: number;
+  /** Preferred language of the results. */
   language?: string;
   /** Prefer results near this point */
   near?: LatLng;
@@ -30,6 +33,7 @@ export interface NominatimOptions {
   baseUrl?: string;
   /** Contact address sent with requests, as the usage policy asks of apps */
   email?: string;
+  /** Only return places in these countries (ISO codes such as ["in"]). */
   countryCodes?: string[];
   /** Custom fetch (tests, proxies) */
   fetch?: typeof fetch;
@@ -70,7 +74,7 @@ export class NominatimGeocoder implements Geocoder {
     const lat = Number(i.lat), lng = Number(i.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
     const bb = i.boundingbox?.map(Number);
-    return { label: i.display_name, position: [lat, lng], type: i.type, bounds: bb && bb.length === 4 && bb.every(Number.isFinite) ? [bb[0]!, bb[2]!, bb[1]!, bb[3]!] : undefined, raw: i };
+    return { label: i.display_name, position: [lat, lng], type: i.type, bounds: bb && bb.length === 4 && bb.every(Number.isFinite) ? [bb[0], bb[2], bb[1], bb[3]] : undefined, raw: i };
   }
 
   async search(query: string, o: GeocodeOptions = {}): Promise<GeocodeResult[]> {

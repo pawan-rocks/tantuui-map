@@ -45,7 +45,7 @@ function icon(name: string): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "20"); svg.setAttribute("height", "20"); svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "1.8"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
-  for (const d of ICONS[name]!) { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); svg.append(p); }
+  for (const d of ICONS[name]) { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); svg.append(p); }
   return svg;
 }
 
@@ -116,7 +116,7 @@ export function createDrawToolbar(map: MapController, drawing: Drawing, options:
     else if (ids.length === 1 && kinds[0]) {
       if (AREA.has(kinds[0])) items.push(button("hole", "Cut a hole in the selected area", () => drawing.startHole(), undefined, "Add hole"));
       items.push(button("part", "Add another part to the selected shape", () => drawing.startPart(), undefined, "Add part"));
-      if (drawing.check(ids[0]!).warnings.some((w) => /crosses/.test(w))) items.push(button("fix", "Split the crossing polygon into valid parts", () => drawing.fixCrossings(), undefined, "Fix crossings"));
+      if (drawing.check(ids[0]).warnings.some((w) => /crosses/.test(w))) items.push(button("fix", "Split the crossing polygon into valid parts", () => drawing.fixCrossings(), undefined, "Fix crossings"));
     } else if (ids.length >= 2 && kinds.every((k) => k && AREA.has(k))) {
       items.push(
         button("union", "Merge the selected areas into one", () => drawing.combine("union"), undefined, "Merge"),

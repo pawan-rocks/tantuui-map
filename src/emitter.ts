@@ -6,8 +6,8 @@ export class Emitter<M extends object> {
   on<K extends keyof M>(type: K, listener: (event: M[K]) => void): Unsubscribe {
     let set = this.map.get(type);
     if (!set) this.map.set(type, (set = new Set()));
-    set.add(listener as (e: never) => void);
-    return () => void set.delete(listener as (e: never) => void);
+    set.add(listener);
+    return () => void set.delete(listener);
   }
   emit<K extends keyof M>(type: K, event: M[K]): void {
     for (const fn of [...(this.map.get(type) ?? [])]) {

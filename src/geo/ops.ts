@@ -11,7 +11,7 @@ type Pair = [number, number];
 type Ring = Pair[];
 type Poly = Ring[];
 
-const closeRing = (r: readonly LatLng[]): Ring => [...r, r[0]!].map((p): Pair => [p[1], p[0]]);
+const closeRing = (r: readonly LatLng[]): Ring => [...r, r[0]].map((p): Pair => [p[1], p[0]]);
 const toPoly = (p: PolyRings): Poly => [closeRing(p.ring), ...p.holes.map(closeRing)];
 const openRing = (r: Ring): LatLng[] => r.slice(0, -1).map((c): LatLng => [c[1], c[0]]);
 
@@ -22,7 +22,7 @@ const openRing = (r: Ring): LatLng[] => r.slice(0, -1).map((c): LatLng => [c[1],
 export function booleanOp(op: BooleanOp, subject: PolygonSet, ...others: PolygonSet[]): PolyRings[] {
   const a = subject.map(toPoly), rest = others.map((o) => o.map(toPoly));
   const out = polygonClipping[op](a, ...rest) as Poly[];
-  return out.map((p) => ({ ring: openRing(p[0]!), holes: p.slice(1).map(openRing) }));
+  return out.map((p) => ({ ring: openRing(p[0]), holes: p.slice(1).map(openRing) }));
 }
 export type PolygonSet = PolyRings[];
 

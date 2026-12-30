@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createMap, type TantuMap } from "../src/index.js";
 import {
-  INDIA_BOUNDS, INDIA_THEMES, createIndiaLayer, createIndiaMap, defineIndiaElement, findDistrict, findState, indiaCounts, indiaDisputed, indiaDistricts, indiaGeoJSON, indiaStates, resolveTheme, searchIndia,
+  INDIA_BOUNDS, INDIA_POPULATION_2011, INDIA_THEMES, indiaPincodeGeoJSON, indiaPincodeIndex, indiaSampleData, createIndiaLayer, createIndiaMap, defineIndiaElement, findDistrict, findState, indiaCounts, indiaDisputed, indiaDistricts, indiaGeoJSON, indiaStates, resolveTheme, searchIndia,
 } from "../src/india/index.js";
 
 let map: TantuMap | undefined;
@@ -99,6 +99,29 @@ describe("India themes", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { fit: false });
     expect(c.style.getPropertyValue("--tui-india-radius")).toBe(""); expect(c.style.getPropertyValue("--tui-map-bg")).toBe("");
+    layer.destroy();
+  });
+});
+
+describe("India theme: auto", () => {
+  it("writes nothing onto the map and follows its light or dark mode, even for the chart colors", async () => {
+    const m = make(); const c = m.surface!.container;
+    const layer = createIndiaLayer(m, { theme: "auto", data: { states: { Kerala: 1, Goa: 2 } } });
+    expect(c.getAttribute("style") ?? "").not.toMatch(/--tui-/);
+    const fill = (id: string) => (m.features.get(id)!.properties["style"] as { fill: string }).fill;
+    expect(fill("india-s-RJ")).toBe("#e5e7eb");
+    c.setAttribute("data-theme", "dark"); await wait(40);
+    expect(fill("india-s-RJ")).toBe("#1f2937"); expect(layer.theme.background).toBe("#0b1220");
+    c.setAttribute("data-theme", "light"); await wait(40);
+    expect(fill("india-s-RJ")).toBe("#e5e7eb");
+    layer.destroy();
+  });
+  it("{ extends: 'auto' } changes only what you list", () => {
+    const m = make(); const c = m.surface!.container;
+    const layer = createIndiaLayer(m, { theme: { extends: "auto", radius: 20, background: "transparent" } });
+    expect(c.style.getPropertyValue("--tui-india-radius")).toBe("20px"); expect(c.style.getPropertyValue("--tui-map-bg")).toBe("transparent");
+    expect(c.style.getPropertyValue("--tui-india-state-stroke")).toBe("");
+    layer.setTheme("auto"); expect(c.getAttribute("style") ?? "").not.toMatch(/--tui-/);
     layer.destroy();
   });
 });
@@ -389,5 +412,76 @@ describe("India standalone map and HTML element", () => {
     el.setAttribute("theme", "ocean"); await wait();
     expect(el.style.getPropertyValue("--tui-map-bg")).toBe("#ecfeff");
     el.remove(); expect(el.querySelector(".tui-india-state")).toBeNull();
+  });
+});
+
+describe("India: everything ships with the library", () => {
+  it("has the pincode areas inside the library: GeoJSON by state, and an index for lookups", async () => {
+    const kl = await indiaPincodeGeoJSON("KL");
+    expect(kl.features.length).toBeGreaterThan(1000);
+    expect(kl.features.find((f) => f.properties!["pincode"] === "682001")!.properties).toMatchObject({ office: "Kochi HO", district: "Ernakulam", stateCode: "KL" });
+    for (const f of kl.features.slice(0, 50)) expect(f.geometry.type).toBe("MultiPolygon");
+    await expect(indiaPincodeGeoJSON("Atlantis")).rejects.toThrow(/unknown state/);
+    const idx = await indiaPincodeIndex();
+    expect(idx.length).toBeGreaterThan(19000);
+    expect(idx.find((p) => p.code === "110001")).toMatchObject({ state: "DL" });
+  }, 20000);
+  it("loads a state's pincode areas from the built-in data, with no URL and no hosting", async () => {
+    const m = make();
+    const layer = createIndiaLayer(m, { fit: false, pincodes: true });
+    m.view.setView([9.9816, 76.2999], 12, { animate: false });
+    for (let i = 0; i < 200 && !m.features.get("india-p-682001"); i++) await wait(50);
+    expect(m.features.get("india-p-682001")).toBeDefined();
+    expect(layer.level).toBe("pincodes"); expect(layer.counts().pincodes).toBeGreaterThan(1000);
+    const found = await layer.search("68200"); expect(found.some((r) => r.kind === "pincode" && r.name === "682001")).toBe(true);
+    layer.destroy();
+  }, 30000);
+  it("draws district outlines on the state map and pincode outlines on the district map when asked", async () => {
+    const m = make(); const c = m.surface!.container;
+    const layer = createIndiaLayer(m, { fit: false, borders: { districts: true } });
+    m.view.setZoom(5, { animate: false });
+    expect(c.classList.contains("tui-india--district-borders")).toBe(true); expect(c.classList.contains("tui-india--states")).toBe(true);
+    layer.setBorders({ districts: false }); expect(c.classList.contains("tui-india--district-borders")).toBe(false);
+    layer.setBorders({ pincodes: true });
+    expect(c.classList.contains("tui-india--pincode-borders")).toBe(true); expect(c.classList.contains("tui-india--pin-lines")).toBe(false);
+    m.view.setView([9.9816, 76.2999], 8, { animate: false });
+    expect(c.classList.contains("tui-india--pin-lines")).toBe(true); expect(layer.level).toBe("districts");
+    for (let i = 0; i < 200 && !m.features.get("india-p-682001"); i++) await wait(50);
+    expect(m.features.get("india-p-682001")).toBeDefined();
+    m.view.setZoom(5, { animate: false }); expect(c.classList.contains("tui-india--pin-lines")).toBe(false);
+    layer.destroy();
+    expect(c.classList.contains("tui-india--pincode-borders")).toBe(false);
+  }, 30000);
+  it("can switch the pointer off for every region", () => {
+    const m = make(); const layer = createIndiaLayer(m, { interactive: false });
+    expect(m.features.list().filter((f) => f.properties["kind"] !== "india-selected").every((f) => f.interactive === false)).toBe(true); layer.destroy();
+  });
+  it("has a state and district picker that selects and follows other selections", () => {
+    const m = make(); const c = m.surface!.container;
+    const layer = createIndiaLayer(m, { picker: true, fit: false });
+    const [st, di] = [...c.querySelectorAll<HTMLSelectElement>(".tui-india-picker select")];
+    expect(st!.options.length).toBe(37); expect(st!.querySelectorAll("optgroup")).toHaveLength(2); expect(di!.disabled).toBe(true);
+    st!.value = "KL"; st!.dispatchEvent(new Event("change"));
+    expect(layer.selected?.state.code).toBe("KL"); expect(di!.disabled).toBe(false); expect(di!.options.length).toBe(15);
+    di!.value = "KL-idukki"; di!.dispatchEvent(new Event("change")); expect(layer.selected?.district?.name).toBe("Idukki");
+    layer.select({ state: "Goa" }, { animate: false }); expect(st!.value).toBe("GA");
+    st!.value = ""; st!.dispatchEvent(new Event("change")); expect(layer.selected).toBeNull();
+    layer.destroy(); expect(c.querySelector(".tui-india-picker")).toBeNull();
+  });
+  it("has the sample chart data built in (population, repeatable random scores)", () => {
+    expect(Object.keys(INDIA_POPULATION_2011)).toHaveLength(36);
+    for (const code of Object.keys(INDIA_POPULATION_2011)) expect(findState(code), code).toBeDefined();
+    const pop = indiaSampleData("population"); expect(pop.data.states!["UP"]).toBe(199812341); expect(pop.title).toMatch(/Census/);
+    expect(indiaSampleData("random-districts").data.districts).toEqual(indiaSampleData("random-districts").data.districts);
+    expect(Object.keys(indiaSampleData("random-districts").data.districts!)).toHaveLength(indiaDistricts().length);
+    expect(Object.keys(indiaSampleData("random-states", { max: 10 }).data.states!)).toHaveLength(36);
+    const m = make(); const layer = createIndiaLayer(m, { data: indiaSampleData("random-districts").data });
+    expect(layer.unmatched).toEqual([]); layer.destroy();
+  });
+  it("keeps the panel and search in fixed slots", () => {
+    const m = make(); const c = m.surface!.container;
+    const layer = createIndiaLayer(m, { search: true, picker: true });
+    const order = (sel: string) => Number(c.querySelector<HTMLElement>(sel)!.style.order);
+    expect(order(".tui-india-search")).toBeLessThan(order(".tui-india-picker")); expect(order(".tui-india-picker")).toBeLessThan(order(".tui-india-panel")); layer.destroy();
   });
 });

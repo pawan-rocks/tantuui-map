@@ -11,7 +11,7 @@ const ICONS: Record<string, string[]> = {
   search: ["M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "m21 21-4.3-4.3"],
   close: ["M18 6 6 18M6 6l12 12"],
 };
-export function controlIcon(name: keyof typeof ICONS | string): SVGSVGElement {
+export function controlIcon(name: keyof typeof ICONS  ): SVGSVGElement {
   const s = document.createElementNS(SVG_NS, "svg");
   s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "18"); s.setAttribute("height", "18"); s.setAttribute("aria-hidden", "true");
   s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "1.9"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
@@ -23,7 +23,7 @@ interface Stack { root: HTMLElement; count: number; remove: () => void }
 const stacks = new WeakMap<object, Map<ControlPosition, Stack>>();
 
 /** Put a control element in one of the six map positions. Controls in the same position stack neatly. Returns a function that removes it. */
-export function addControl(map: MapController, element: HTMLElement, position: ControlPosition = "top-right"): () => void {
+export function addControl(map: MapController, element: HTMLElement, position: ControlPosition = "top-right", options: { order?: number } = {}): () => void {
   const surface = map.surface;
   if (!surface) throw new Error("controls need an engine with a surface (the default TuiMapEngine has one)");
   let byPos = stacks.get(surface.container);
@@ -37,12 +37,14 @@ export function addControl(map: MapController, element: HTMLElement, position: C
   }
   stack.root.append(element);
   element.classList.add("tui-ctrl");
+  // A fixed slot: controls sort by `order` (then by when they were added), so showing or hiding one never moves another
+  if (options.order !== undefined) element.style.order = String(options.order);
   for (const t of ["pointerdown", "dblclick", "wheel", "contextmenu"]) element.addEventListener(t, (e) => e.stopPropagation());
   stack.count++;
   const s = stack;
   return () => {
     element.remove();
-    if (--s.count <= 0) { s.remove(); byPos!.delete(position); }
+    if (--s.count <= 0) { s.remove(); byPos.delete(position); }
   };
 }
 
@@ -54,3 +56,16 @@ export function iconButton(label: string, icon: string, onClick: () => void): HT
   b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
   return b;
 }
+
+/** Slots of the built-in controls in a corner, top first. Your own controls can use any number. */
+export const CONTROL_ORDER = { search: 0, directions: 5, fullscreen: 10, locate: 20, basemap: 30, panel: 40 } as const;
+/**
+ * Show or hide a control without moving the others. By default its slot stays (an empty space); pass `keepSpace: false`
+ * to let the controls after it move up. Hidden controls cannot be clicked or focused.
+ */
+export function setControlVisible(element: HTMLElement, visible: boolean, options: { keepSpace?: boolean } = {}): void {
+  if (visible) { element.removeAttribute("data-hidden"); element.removeAttribute("inert"); return; }
+  element.setAttribute("data-hidden", options.keepSpace === false ? "gone" : "space");
+  element.setAttribute("inert", "");
+}
+export const isControlVisible = (element: HTMLElement) => !element.hasAttribute("data-hidden");

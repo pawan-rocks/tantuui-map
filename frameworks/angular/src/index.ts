@@ -21,11 +21,16 @@ import { createMap, type LatLng, type LatLngBounds, type MapController, type Map
   styles: [":host{display:block;width:100%;height:100%}"],
 })
 export class TuiMapComponent implements OnDestroy {
+  /** Where the map is, as [latitude, longitude]. Changing it moves the map. */
   readonly center = input.required<LatLng>();
+  /** Zoom level. Changing it zooms the map. */
   readonly zoom = input.required<number>();
+  /** Lowest zoom (read when the map is created). */
   readonly minZoom = input<number>();
+  /** Highest zoom (read when the map is created). */
   readonly maxZoom = input<number>();
   readonly theme = input<"light" | "dark" | "custom">();
+  /** Show the tile credit line (read when the map is created; default true). */
   readonly attributionControl = input(true);
   /** Show the scale bar (default true). Read when the map is created. */
   readonly scaleControl = input(true);
@@ -35,10 +40,15 @@ export class TuiMapComponent implements OnDestroy {
   readonly gestureHandling = input<"greedy" | "cooperative">();
   /** Preset name or config, added when the map is created */
   readonly tiles = input<string | TileProviderConfig>();
+  /** Emits the map controller once the map exists. */
   readonly ready = output<MapController>();
+  /** Emits when the map is clicked. */
   readonly mapClick = output<MapEventMap["map:click"]>();
+  /** Emits while the map moves. */
   readonly mapMove = output<MapEventMap["map:move"]>();
+  /** Emits on a double click. */
   readonly mapDblClick = output<MapEventMap["map:dblclick"]>();
+  /** Emits on a right click. */
   readonly mapContextMenu = output<MapEventMap["map:contextmenu"]>();
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -83,6 +93,7 @@ export class TuiMapComponent implements OnDestroy {
 
 @Directive({ selector: "tui-tile-layer", standalone: true })
 export class TuiTileLayerDirective {
+  /** A preset name ("osm", "topo", "satellite") or a TileProviderConfig. */
   readonly provider = input.required<string | TileProviderConfig>();
   constructor() {
     const map = inject(TuiMapComponent);
@@ -98,9 +109,13 @@ export class TuiTileLayerDirective {
 
 @Component({ selector: "tui-marker", standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: `<ng-content />` })
 export class TuiMarkerComponent {
+  /** Unique id of the marker. */
   readonly id = input.required<string>();
+  /** Where it is, as [latitude, longitude]. Changing it moves the marker. */
   readonly position = input.required<LatLng>();
+  /** Marker properties: icon, label, tooltip, draggable, opacity, zIndex, animation, className. */
   readonly properties = input<Record<string, unknown>>();
+  /** Emits when the marker is clicked. */
   readonly markerClick = output<void>();
   /** Set by <tui-popup> */
   readonly popupElement = signal<HTMLElement | null>(null);
@@ -168,11 +183,17 @@ export class TuiIndiaLayerComponent implements OnDestroy {
   readonly fit = input<boolean>();
   readonly restrict = input<boolean>();
   readonly idPrefix = input<string>();
+  /** Emits the layer once it has loaded. */
   readonly layerReady = output<IndiaLayer>();
+  /** Emits the selected region, or null when the selection is cleared. */
   readonly regionSelect = output<IndiaInfo | null>();
+  /** Emits the region that was clicked. */
   readonly regionClick = output<IndiaInfo>();
+  /** Emits the region under the pointer, or null. */
   readonly regionHover = output<IndiaInfo | null>();
+  /** Emits "states", "districts" or "pincodes" when the map switches level. */
   readonly levelChange = output<"states" | "districts" | "pincodes">();
+  /** Emits a message when something fails to load. */
   readonly layerError = output<string>();
   private readonly _layer = signal<IndiaLayer | null>(null);
   /** The layer, or null until it has loaded */
@@ -222,10 +243,15 @@ export class TuiIndiaLayerComponent implements OnDestroy {
   styles: [":host{display:block;width:100%;height:100%}"],
 })
 export class TuiIndiaMapComponent {
+  /** A street map under the regions: a preset name or a TileProviderConfig. Default: none. */
   readonly tiles = input<string | TileProviderConfig>();
+  /** Starting center (default [22.5, 80]). */
   readonly center = input<LatLng>([22.5, 80]);
+  /** Starting zoom (default 4.5). */
   readonly zoom = input(4.5);
+  /** Lowest zoom (default 3). */
   readonly minZoom = input(3);
+  /** Highest zoom (default 19). */
   readonly maxZoom = input(19);
   readonly level = input<IndiaLayerOptions["level"]>();
   readonly districtZoom = input<number>();
@@ -247,11 +273,17 @@ export class TuiIndiaMapComponent {
   readonly fit = input<boolean>();
   readonly restrict = input<boolean>();
   readonly idPrefix = input<string>();
+  /** Emits the layer once it has loaded. */
   readonly layerReady = output<IndiaLayer>();
+  /** Emits the selected region, or null when the selection is cleared. */
   readonly regionSelect = output<IndiaInfo | null>();
+  /** Emits the region that was clicked. */
   readonly regionClick = output<IndiaInfo>();
+  /** Emits the region under the pointer, or null. */
   readonly regionHover = output<IndiaInfo | null>();
+  /** Emits "states", "districts" or "pincodes" when the map switches level. */
   readonly levelChange = output<"states" | "districts" | "pincodes">();
+  /** Emits a message when something fails to load. */
   readonly layerError = output<string>();
 }
 

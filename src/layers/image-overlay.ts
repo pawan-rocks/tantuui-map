@@ -1,14 +1,16 @@
-import type { LatLngBounds, MapController, MapSurface, Unsubscribe } from "../types.js";
+import type { LatLngBounds, MapController, Unsubscribe } from "../types.js";
 import { assertBounds } from "../validate.js";
 
 const IMAGE_URL = /^(https?:\/\/|data:image\/(png|jpe?g|gif|webp|svg\+xml)[;,]|\/|\.{1,2}\/)/i;
 
 export interface ImageOverlayOptions {
+  /** The image: an http(s) URL, a relative URL or a data:image URL. */
   url: string;
   /** [south, west, north, east] the image is stretched over */
   bounds: LatLngBounds;
   /** 0..1 (default 1) */
   opacity?: number;
+  /** Stacking order among layers. */
   zIndex?: number;
 }
 
@@ -22,7 +24,7 @@ export interface ImageOverlay {
 
 /** A picture pinned to the map between two corners (a floor plan, a scanned map, a radar image), like Google Maps' GroundOverlay */
 export function createImageOverlay(map: MapController, options: ImageOverlayOptions): ImageOverlay {
-  const surface = map.surface as MapSurface | null;
+  const surface = map.surface;
   if (!surface) throw new Error("the image overlay needs an engine with a surface (the default TuiMapEngine has one)");
   assertBounds(options.bounds);
   if (!IMAGE_URL.test(options.url)) throw new Error("image overlay url must be http(s), a relative path or a data:image URL");

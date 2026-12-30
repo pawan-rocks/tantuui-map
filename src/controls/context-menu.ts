@@ -1,13 +1,21 @@
-import type { LatLng, MapController, MapSurface, ScreenPoint } from "../types.js";
+import type { LatLng, MapController, ScreenPoint } from "../types.js";
 
-export interface ContextMenuContext { latlng: LatLng; point: ScreenPoint; /** Set when the right click was on a marker or shape */ featureId?: string }
+export interface ContextMenuContext {
+  latlng: LatLng;
+  point: ScreenPoint;
+  /** Set when the right click was on a marker or shape */
+  featureId?: string;
+}
 export interface ContextMenuItem {
+  /** Text of the item. */
   label: string;
   /** Small text on the right, such as a shortcut or a value */
   hint?: string;
+  /** Show the item but do not let it be chosen. */
   disabled?: boolean;
   /** Draw a divider line instead of an item */
   separator?: boolean;
+  /** Called with the place that was clicked when the item is chosen. */
   onSelect?(context: ContextMenuContext): void;
 }
 
@@ -33,7 +41,7 @@ export function coordinateMenuItems(map: MapController): (context: ContextMenuCo
 /** A right-click menu for the map and its features. Items can be a fixed list or chosen from where you clicked. Keyboard: arrows, Enter, Esc. */
 export function createContextMenu(map: MapController, options: ContextMenuOptions) {
   if (!map.surface) throw new Error("the context menu needs an engine with a surface (the default TuiMapEngine has one)");
-  const surface = map.surface as MapSurface;
+  const surface = map.surface;
   const menu = document.createElement("div");
   menu.className = "tui-menu"; menu.setAttribute("role", "menu"); menu.hidden = true; menu.tabIndex = -1;
   const remove = surface.addOverlay(menu, 30);

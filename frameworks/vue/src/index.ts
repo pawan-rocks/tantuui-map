@@ -179,7 +179,7 @@ const INDIA_PROPS = {
 };
 const INDIA_EMITS = ["ready", "select", "click", "hover", "levelchange", "error"];
 /** The options of the India layer from component props: unset props stay unset so the library's defaults apply */
-const indiaOptions = (props: Record<string, unknown>): IndiaLayerOptions => Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) as IndiaLayerOptions;
+const indiaOptions = (props: Record<string, unknown>): IndiaLayerOptions => Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined));
 /**
  * The India layer inside a <TuiMapView>. The boundary data loads on first use, as its own chunk.
  * `data`, `theme`, `labels` and `level` update live; other props are read when the layer is created, and changing one creates it again.

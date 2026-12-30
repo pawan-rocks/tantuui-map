@@ -5,13 +5,15 @@ export type TransportState = "connecting" | "open" | "closed" | "retrying" | "fa
 export interface WebSocketTransportOptions {
   /** URL, or a function returning one (use it to attach a fresh auth token on every connect) */
   url: string | (() => string | Promise<string>);
+  /** WebSocket sub-protocols. */
   protocols?: string | string[];
   /** Turn a raw message into position objects (default: JSON, single object or array) */
-  parse?: (data: unknown) => unknown | unknown[];
+  parse?: (data: unknown) => unknown;
   /** Delay before reconnect attempts: initial * factor^attempt, capped at max, with +/- jitter (a 0..1 share) */
   backoff?: { initial?: number; max?: number; factor?: number; jitter?: number; maxAttempts?: number };
   /** Replace for tests or non-browser runtimes */
   WebSocket?: typeof WebSocket;
+  /** Random numbers 0 to 1 for the reconnect jitter (default Math.random; set for repeatable tests). */
   random?: () => number;
 }
 

@@ -1,9 +1,11 @@
 import type { MapController, TileProviderConfig } from "../types.js";
 import { Emitter } from "../emitter.js";
-import { addControl, controlIcon, iconButton, type ControlPosition } from "./stack.js";
+import { CONTROL_ORDER, addControl, controlIcon, iconButton, isControlVisible, setControlVisible, type ControlPosition } from "./stack.js";
 
 export interface BasemapOption {
+  /** A name for this choice. */
   id: string;
+  /** Text shown in the list. */
   label: string;
   /** A preset name ("osm", "topo", "satellite") or your own tile config */
   tiles: string | TileProviderConfig;
@@ -14,9 +16,11 @@ export interface BasemapOption {
 }
 
 export interface BasemapControlOptions {
+  /** The base maps to choose from. */
   options: readonly BasemapOption[];
   /** Id of the one to show first (default: the first) */
   initial?: string;
+  /** Corner of the map (default "top-right"). */
   position?: ControlPosition;
 }
 
@@ -58,10 +62,10 @@ export function createBasemapControl(map: MapController, o: BasemapControlOption
   document.addEventListener("pointerdown", closeOutside);
   // The initial choice replaces whatever base layer was created with the map
   for (const id of map.layers.list()) map.layers.remove(id);
-  select(o.initial ?? o.options[0]!.id);
-  const remove = addControl(map, root, o.position ?? "top-right");
+  select(o.initial ?? o.options[0].id);
+  const remove = addControl(map, root, o.position ?? "top-right", { order: CONTROL_ORDER.basemap });
   const off = map.events.on("map:destroy", () => destroy());
   function destroy() { off(); document.removeEventListener("pointerdown", closeOutside); remove(); emitter.clear(); }
   void controlIcon;
-  return { element: root, select, get current() { return current; }, on: emitter.on.bind(emitter), destroy };
+  return { element: root, select, setVisible: (v: boolean, opt?: { keepSpace?: boolean }) => { setControlVisible(root, v, opt); if (!v) panel.hidden = true; }, get visible() { return isControlVisible(root); }, get current() { return current; }, on: emitter.on.bind(emitter), destroy };
 }

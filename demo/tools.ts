@@ -1,15 +1,14 @@
-// The "Tools" tab: every Google-Maps-style feature of the library, each one switched on by a control here
-// but implemented in the library itself (nothing below is demo-only logic except the sample data).
+// The "Tools" dock: every Google-Maps-style feature of the library, each one switched on by a control here but implemented in the library itself.
+// It is not a mode: it applies to whatever the map is showing (drawing, fleet, big data, the India chart).
 import type { Feature, FeatureCollection } from "geojson";
 import { bindUrlState, type LatLng, type MapController, type TantuMap } from "@tantuui/maps";
 import {
-  addControl, coordinateMenuItems, createBasemapControl, createContextMenu, createFullscreenControl, createLocateControl, createSearchControl,
+  coordinateMenuItems, createBasemapControl, createContextMenu, createDirectionsControl, createFullscreenControl, createLocateControl, createSearchControl, directionsMenuItems,
 } from "@tantuui/maps/controls";
 import { addGeoJson, createHeatmapLayer, createImageOverlay, loadGeoJson, type GeoJsonLayer, type HeatmapLayer, type ImageOverlay } from "@tantuui/maps/layers";
-import { NominatimGeocoder, OsrmRouter, formatDuration, showRoute, type Geocoder, type RouteResult, type ShownRoute, type TravelMode } from "@tantuui/maps/services";
-import { destination, formatDistance } from "@tantuui/maps/geo";
-import { btn, card, h, icon, note, row, seg, stat, sw, toast } from "./ui";
-
+import { NominatimGeocoder, type Geocoder } from "@tantuui/maps/services";
+import { gaussianPoints, ringPoints } from "@tantuui/maps/geo";
+import { btn, card, h, note, row, stat, sw, toast } from "./ui";
 const DELHI: LatLng = [28.6139, 77.209];
 
 /** A tiny offline geocoder for tests and demos without network: ?geocoder=mock */
@@ -30,7 +29,6 @@ const svgData = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURICo
 const FLAG = svgData('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M10 4v40" stroke="#334155" stroke-width="4" stroke-linecap="round"/><path d="M12 6h26l-6 9 6 9H12z" fill="#f97316"/><circle cx="10" cy="44" r="4" fill="#334155"/></svg>');
 const PLAN = svgData('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320"><rect width="480" height="320" fill="#fef3c7" stroke="#b45309" stroke-width="6"/><g fill="none" stroke="#b45309" stroke-width="3"><path d="M0 110h200v100H0M200 110h280M200 210h280M300 110v100M200 0v110M200 210v110"/></g><g font-family="system-ui" font-size="18" fill="#78350f"><text x="60" y="165">Lobby</text><text x="235" y="165">Hall A</text><text x="345" y="165">Hall B</text><text x="215" y="60">Offices</text><text x="215" y="275">Cafe</text></g></svg>');
 
-const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 
 const SAMPLE: FeatureCollection = {
   type: "FeatureCollection",
@@ -47,86 +45,42 @@ const SAMPLE: FeatureCollection = {
 
 export interface ToolsContext { map: TantuMap; root: HTMLElement; mapEl: HTMLElement }
 
-export function mountTools({ map, root, mapEl }: ToolsContext) {
+export function mountTools({ map, root }: ToolsContext) {
   const params = new URLSearchParams(location.search);
   const geocoder: Geocoder = params.get("geocoder") === "mock" ? mockGeocoder : new NominatimGeocoder({ minIntervalMs: 1100 });
-  const router = new OsrmRouter();
-
   // ================= always-on search box (a map control, so it is the library's, not the demo's)
   const search = createSearchControl(map, { geocoder, position: "top-right", placeholder: "Search places (press Enter)" });
   search.on("select", ({ result }) => toast(`Found: ${result.label.split(",")[0]}`, "ok"));
   search.on("error", ({ message }) => toast(`Search failed: ${message}`, "bad"));
-
-  // ================= directions
-  let start: LatLng | null = null, end: LatLng | null = null, picking: "start" | "end" | null = null, mode: TravelMode = "driving";
-  let shown: ShownRoute | null = null, current: RouteResult | null = null, abort: AbortController | null = null;
-  const summary = h("div", { class: "route-summary", hidden: true });
-  const steps = h("ol", { class: "steps", hidden: true });
-  const startBtn = btn("Set start", () => pick("start"), { cls: "sm", icon: "pin" });
-  const endBtn = btn("Set destination", () => pick("end"), { cls: "sm", icon: "pin" });
-  const pointText = h("p", { class: "note" });
-  const pick = (which: "start" | "end") => { picking = which; mapEl.style.cursor = "crosshair"; toast(`Click the map to set the ${which === "start" ? "start" : "destination"}`); };
-  const label = (p: LatLng | null) => (p ? `${p[0].toFixed(4)}, ${p[1].toFixed(4)}` : "not set");
-  const markerFor = (id: "dir-start" | "dir-end", p: LatLng, name: string, color: string) => {
-    const geometry = { type: "Point" as const, coordinates: [p[1], p[0]] };
-    if (map.features.get(id)) map.features.update(id, { geometry });
-    else map.features.add({ id, geometry, properties: { label: name, icon: { color }, draggable: true, tooltip: `${name === "A" ? "Start" : "Destination"} (drag to change)`, zIndex: 5 } });
-  };
-  const refreshPoints = () => {
-    pointText.textContent = `Start: ${label(start)}  \u2022  Destination: ${label(end)}`;
-    if (start) markerFor("dir-start", start, "A", "#16a34a");
-    if (end) markerFor("dir-end", end, "B", "#dc2626");
-  };
-  async function compute() {
-    if (!start || !end) return;
-    abort?.abort(); abort = new AbortController();
-    summary.hidden = false; summary.textContent = "Finding a route\u2026"; steps.hidden = true;
-    try {
-      const [r] = await router.route([start, end], { mode, signal: abort.signal });
-      if (!r) throw new Error("no route");
-      current = r; shown?.remove();
-      // The A/B markers are the draggable ones; the route only draws the line
-      shown = showRoute(map, r, { id: "dir-route", markers: false });
-      shown.fit();
-      summary.replaceChildren(h("b", { textContent: formatDistance(r.distance) }), ` \u00b7 ${formatDuration(r.duration)}${r.summary ? ` \u00b7 via ${r.summary}` : ""}`);
-      steps.replaceChildren(...r.steps.map((s) => h("li", { onclick: () => map.view.setView(s.location, 17, { animate: true }) }, h("span", { textContent: s.instruction }), h("small", { textContent: formatDistance(s.distance) }))));
-      steps.hidden = false;
-    } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-      summary.textContent = (e as Error).message; steps.hidden = true; shown?.remove(); shown = null;
-      toast((e as Error).message, "bad");
-    }
-  }
-  const setPoint = (which: "start" | "end", p: LatLng) => { if (which === "start") start = p; else end = p; refreshPoints(); void compute(); };
-  map.events.on("map:click", (e) => { if (picking) { const w = picking; picking = null; mapEl.style.cursor = ""; setPoint(w, e.latlng); } });
-  map.events.on("feature:dragend", (e) => { if (e.id === "dir-start") setPoint("start", e.latlng); if (e.id === "dir-end") setPoint("end", e.latlng); });
-  const clearDirections = () => { abort?.abort(); shown?.remove(); shown = null; current = null; for (const id of ["dir-start", "dir-end"]) if (map.features.get(id)) map.features.remove(id); start = end = null; picking = null; summary.hidden = true; steps.hidden = true; refreshPoints(); };
-  const modeSeg = seg([["driving", "Drive"], ["walking", "Walk"], ["cycling", "Cycle"]], mode, (v) => { mode = v as TravelMode; void compute(); });
-  refreshPoints();
-
-  // ================= map options
-  const features = { fullscreen: null as null | { destroy(): void }, locate: null as null | { destroy(): void }, basemap: null as null | { destroy(): void }, menu: null as null | { destroy(): void }, url: null as null | (() => void) };
+  // ================= directions: the library's control, shown inside this panel (it could just as well sit on the map)
+  const dirHost = h("div", { class: "dir-host" });
+  const directions = createDirectionsControl(map, { mount: dirHost });
+  directions.on("error", ({ message }) => toast(message, "bad"));
+  // ================= map controls: made once, then shown or hidden. Each keeps its slot, so hiding one never moves the others.
+  const fullscreen = createFullscreenControl(map, { position: "top-right", target: document.body });
+  const locate = createLocateControl(map, { position: "top-right" });
+  const basemap = createBasemapControl(map, { position: "top-right", options: [
+    { id: "map", label: "Map", tiles: "osm" }, { id: "terrain", label: "Terrain", tiles: "topo" }, { id: "satellite", label: "Satellite", tiles: "satellite" }, { id: "night", label: "Night", tiles: "osm", theme: "dark" },
+  ] });
+  const features = { menu: null as null | { destroy(): void }, url: null as null | (() => void) };
   const toggle = (label: string, on: () => void, off: () => void, initial = false) => {
     const input = h("input", { type: "checkbox", checked: initial });
     input.onchange = () => (input.checked ? on() : off());
     if (initial) on();
     return sw(label, input);
   };
+  const show = (c: { setVisible(v: boolean): void }) => ({ on: () => c.setVisible(true), off: () => c.setVisible(false) });
   const toggles = [
-    toggle("Fullscreen button", () => { features.fullscreen = createFullscreenControl(map, { position: "top-right", target: document.body }); }, () => { features.fullscreen?.destroy(); features.fullscreen = null; }, true),
-    toggle("Show my location button", () => { features.locate = createLocateControl(map, { position: "top-right" }); }, () => { features.locate?.destroy(); features.locate = null; }, true),
-    toggle("Base map switcher", () => {
-      features.basemap = createBasemapControl(map, { position: "top-right", options: [
-        { id: "map", label: "Map", tiles: "osm" }, { id: "terrain", label: "Terrain", tiles: "topo" }, { id: "satellite", label: "Satellite", tiles: "satellite" }, { id: "night", label: "Night", tiles: "osm", theme: "dark" },
-      ] });
-    }, () => { features.basemap?.destroy(); features.basemap = null; if (!map.layers.list().length) map.layers.addTiles("osm"); }, true),
+    toggle("Place search box", show(search).on, show(search).off, true),
+    toggle("Fullscreen button", show(fullscreen).on, show(fullscreen).off, true),
+    toggle("Show my location button", show(locate).on, show(locate).off, true),
+    toggle("Base map switcher", show(basemap).on, show(basemap).off, true),
     toggle("Right-click menu", () => {
       features.menu = createContextMenu(map, { items: (ctx) => ctx.featureId ? [
-        { label: "Zoom to this", onSelect: () => map.view.setView(ctx.latlng, 17, { animate: true }) },
+        { label: "Zoom to this", onSelect: () => map.view.fitFeatures(ctx.featureId!, { maxZoom: 17 }) },
         { label: "Copy its id", hint: ctx.featureId, onSelect: () => void navigator.clipboard?.writeText(ctx.featureId!).catch(() => undefined) },
       ] : [
-        { label: "Directions from here", onSelect: () => setPoint("start", ctx.latlng) },
-        { label: "Directions to here", onSelect: () => setPoint("end", ctx.latlng) },
+        ...directionsMenuItems(directions)(ctx),
         { separator: true, label: "" },
         { label: "What\u2019s here?", onSelect: async () => { try { const r = await geocoder.reverse?.(ctx.latlng); toast(r ? r.label : "Nothing known here", r ? "ok" : "bad"); } catch { toast("Could not look that up", "bad"); } } },
         ...coordinateMenuItems(map)(ctx),
@@ -145,14 +99,14 @@ export function mountTools({ map, root, mapEl }: ToolsContext) {
   const galleryIds: string[] = [];
   const addGallery = () => {
     clearGallery();
-    const c = map.view.getCenter(), at = (bearing: number, m: number): LatLng => destination(c, bearing, m);
+    const c = map.view.getCenter(), spots = ringPoints(c, 8, 600, 0);
     const add = (id: string, p: LatLng, properties: Record<string, unknown>) => { map.features.add({ id, geometry: { type: "Point", coordinates: [p[1], p[0]] }, properties }); galleryIds.push(id); };
-    add("gal-home", at(0, 600), { icon: { emoji: "\u{1F3E0}", size: 36, color: "#0ea5e9" }, tooltip: "Emoji badge" });
-    add("gal-clinic", at(60, 600), { icon: { emoji: "\u{1F691}", size: 36, color: "#ef4444" }, tooltip: "Another badge" });
-    add("gal-flag", at(120, 600), { icon: { url: FLAG, size: 40, anchor: [0.2, 1] }, tooltip: "Your own image as the icon" });
-    for (const [i, [t, col]] of ([["A", "#4f46e5"], ["B", "#16a34a"], ["C", "#f59e0b"]] as [string, string][]).entries()) add(`gal-${t}`, at(180 + i * 40, 600), { label: t, icon: { color: col }, tooltip: `Labeled pin ${t}` });
-    add("gal-bounce", at(300, 600), { animation: "bounce", tooltip: "Bounces until removed" });
-    add("gal-drag", at(340, 600), { draggable: true, label: "\u2195", tooltip: "Drag me" });
+    add("gal-home", spots[0]!, { icon: { emoji: "\u{1F3E0}", size: 36, color: "#0ea5e9" }, tooltip: "Emoji badge" });
+    add("gal-clinic", spots[1]!, { icon: { emoji: "\u{1F691}", size: 36, color: "#ef4444" }, tooltip: "Another badge" });
+    add("gal-flag", spots[2]!, { icon: { url: FLAG, size: 40, anchor: [0.2, 1] }, tooltip: "Your own image as the icon" });
+    for (const [i, [t, col]] of ([["A", "#4f46e5"], ["B", "#16a34a"], ["C", "#f59e0b"]] as [string, string][]).entries()) add(`gal-${t}`, spots[3 + i % 3]!, { label: t, icon: { color: col }, tooltip: `Labeled pin ${t}` });
+    add("gal-bounce", spots[6]!, { animation: "bounce", tooltip: "Bounces until removed" });
+    add("gal-drag", spots[7]!, { draggable: true, label: "\u2195", tooltip: "Drag me" });
     map.features.setPopup("gal-drag", "Drag me, then look at the toast");
     toast("Hover a marker for its tooltip. The pin with \u2195 can be dragged.");
   };
@@ -169,7 +123,7 @@ export function mountTools({ map, root, mapEl }: ToolsContext) {
   const layers = [
     toggle("Heatmap (6,000 weighted points)", () => {
       heat = createHeatmapLayer(map, { radius: Number(heatRadius.value), blur: 15 });
-      heat.setData(Array.from({ length: 6000 }, () => ({ position: [DELHI[0] + gauss() * 0.04, DELHI[1] + gauss() * 0.04] as LatLng, weight: 0.3 + Math.random() })));
+      heat.setData(gaussianPoints(DELHI, 6000, 0.04).map((position) => ({ position, weight: 0.3 + Math.random() })));
       map.view.setView(DELHI, 12, { animate: true });
     }, () => { heat?.destroy(); heat = null; }),
     toggle("Image overlay (floor plan on the map)", () => {
@@ -198,25 +152,19 @@ export function mountTools({ map, root, mapEl }: ToolsContext) {
   };
 
   root.append(
-    card(null, note("Every item here is a feature of the library (a control, a layer or a service). The panel only switches it on.")),
+    card(null, note("These tools work on whatever the map is showing, in any mode. Every item is a feature of the library (a control, a layer or a service); this panel only switches it on.")),
     card("Search and directions",
       note("The search box is on the map (top right): type a place and press Enter. Directions use OSRM; drag the A and B pins to change the route, or right-click the map."),
-      row(startBtn, endBtn, btn("Swap", () => { [start, end] = [end, start]; refreshPoints(); void compute(); }, { cls: "sm", icon: "swap" }), btn("Clear", clearDirections, { cls: "sm danger" })),
-      pointText, modeSeg, summary, steps,
-    ),
+      dirHost),
     card("Map controls", ...toggles, row(coopBtn)),
     card("Markers", note("Custom icons, labels, tooltips, bounce animation and a draggable marker."), row(btn("Add marker gallery", addGallery, { cls: "sm primary" }), btn("Remove", clearGallery, { cls: "sm" }))),
     card("Layers", ...layers, row(h("span", { class: "note", textContent: "Heat radius" }), heatRadius), row(h("span", { class: "note", textContent: "Overlay opacity" }), planOpacity),
       row(urlInput), row(btn("Load GeoJSON from URL", () => void loadUrl(), { cls: "sm", icon: "map" }))),
     h("div", { class: "stats two" }, stat("search", h("b", { textContent: params.get("geocoder") === "mock" ? "offline" : "OSM" })), stat("routing", h("b", { textContent: "OSRM" }))),
   );
-  void icon;
-
   return {
-    search, geocoder, setPoint, clearDirections, get route() { return current; }, get points() { return { start, end }; },
-    destroy() { for (const k of Object.values(features)) (typeof k === "function" ? k() : k?.destroy()); heat?.destroy(); overlay?.destroy(); geo?.remove(); search.destroy(); },
+    search, geocoder, directions, fullscreen, locate, basemap,
+    destroy() { for (const k of Object.values(features)) { if (typeof k === "function") k(); else k?.destroy(); } heat?.destroy(); overlay?.destroy(); geo?.remove(); directions.destroy(); fullscreen.destroy(); locate.destroy(); basemap.destroy(); search.destroy(); },
   };
 }
-
 export type { MapController };
-void addControl;

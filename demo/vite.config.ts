@@ -4,8 +4,6 @@ const p = (x: string) => fileURLToPath(new URL(x, import.meta.url));
 // The demo runs against the library source, so edits show up without a build
 export default defineConfig({
   root: p("."),
-  // /india-pincodes/*.json come from assets/ (built by scripts/build-india-pincodes.mjs)
-  publicDir: p("../assets"),
   resolve: {
     alias: [
       { find: /^@tantuui\/maps\/react$/, replacement: p("../frameworks/react/src/index.ts") },

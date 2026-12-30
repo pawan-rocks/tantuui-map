@@ -1,7 +1,11 @@
 import { project } from "../engine/tui/projection.js";
-import type { LatLng, MapController, MapSurface, Unsubscribe } from "../types.js";
+import type { LatLng, MapController, Unsubscribe } from "../types.js";
 
-export interface HeatPoint { position: LatLng; /** Relative weight (default 1) */ weight?: number }
+export interface HeatPoint {
+  position: LatLng;
+  /** Relative weight (default 1) */
+  weight?: number;
+}
 
 export interface HeatmapOptions {
   /** Radius of each point's glow in pixels (default 25) */
@@ -16,6 +20,7 @@ export interface HeatmapOptions {
   opacity?: number;
   /** Faintest visible heat, 0..1 (default 0.05) */
   minOpacity?: number;
+  /** Stacking order among layers. */
   zIndex?: number;
 }
 
@@ -54,7 +59,7 @@ function buildStamp(radius: number, blur: number): HTMLCanvasElement {
 
 /** Density heatmap on a canvas: each point adds a soft glow, overlapping glows add up, and the total is colored by a gradient */
 export function createHeatmapLayer(map: MapController, options: HeatmapOptions = {}): HeatmapLayer {
-  const surface = map.surface as MapSurface | null;
+  const surface = map.surface;
   if (!surface) throw new Error("the heatmap needs an engine with a surface (the default TuiMapEngine has one)");
   const o = { radius: 25, blur: 15, opacity: 0.85, minOpacity: 0.05, gradient: DEFAULT_GRADIENT, ...options } as Required<Omit<HeatmapOptions, "maxIntensity" | "zIndex">> & Pick<HeatmapOptions, "maxIntensity" | "zIndex">;
   const canvas = document.createElement("canvas");
@@ -77,18 +82,18 @@ export function createHeatmapLayer(map: MapController, options: HeatmapOptions =
     const c = project(map.view.getCenter(), 0), s = 2 ** map.view.getZoom(), r = stamp.width / 2;
     const max = o.maxIntensity ?? top;
     for (let i = 0; i < xs.length; i++) {
-      const x = (xs[i]! - c.x) * s + width / 2, y = (ys[i]! - c.y) * s + height / 2;
+      const x = (xs[i] - c.x) * s + width / 2, y = (ys[i] - c.y) * s + height / 2;
       if (x < -r || y < -r || x > width + r || y > height + r) continue;
-      ctx.globalAlpha = Math.max(Math.min(ws[i]! / max, 1), o.minOpacity);
+      ctx.globalAlpha = Math.max(Math.min(ws[i] / max, 1), o.minOpacity);
       ctx.drawImage(stamp, x - r, y - r);
     }
     // Replace the grey glow with colors: the alpha of each pixel picks its color from the ramp
     const img = ctx.getImageData(0, 0, width, height), px = img.data;
     for (let i = 3; i < px.length; i += 4) {
-      const a = px[i]!;
+      const a = px[i];
       if (!a) continue;
       const j = a * 4;
-      px[i - 3] = ramp[j]!; px[i - 2] = ramp[j + 1]!; px[i - 1] = ramp[j + 2]!; px[i] = Math.min(255, a * (ramp[j + 3]! / 255) * 1.0);
+      px[i - 3] = ramp[j]!; px[i - 2] = ramp[j + 1]!; px[i - 1] = ramp[j + 2]!; px[i] = Math.min(255, a * (ramp[j + 3] / 255) * 1.0);
     }
     ctx.putImageData(img, 0, 0);
     canvas.style.opacity = String(o.opacity);
@@ -101,7 +106,7 @@ export function createHeatmapLayer(map: MapController, options: HeatmapOptions =
     setData(points) {
       xs = new Float64Array(points.length); ys = new Float64Array(points.length); ws = new Float32Array(points.length);
       top = 0;
-      points.forEach((p, i) => { const w = project(p.position, 0); xs[i] = w.x; ys[i] = w.y; ws[i] = p.weight ?? 1; if (ws[i]! > top) top = ws[i]!; });
+      points.forEach((p, i) => { const w = project(p.position, 0); xs[i] = w.x; ys[i] = w.y; ws[i] = p.weight ?? 1; if (ws[i] > top) top = ws[i]!; });
       top = top || 1;
       schedule();
     },

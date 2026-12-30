@@ -20,8 +20,8 @@ export type Shape =
   | { kind: "circle"; center: LatLng; radius: number };
 
 const pos = (p: LatLng): [number, number] => [p[1], p[0]];
-const ll = (c: readonly number[]): LatLng => [c[1]!, c[0]!];
-const closed = (ring: readonly LatLng[]) => [...ring, ring[0]!].map(pos);
+const ll = (c: readonly number[]): LatLng => [c[1], c[0]];
+const closed = (ring: readonly LatLng[]) => [...ring, ring[0]].map(pos);
 
 export function rectangleRing(a: LatLng, b: LatLng): LatLng[] {
   const s = Math.min(a[0], b[0]), n = Math.max(a[0], b[0]), w = Math.min(a[1], b[1]), e = Math.max(a[1], b[1]);
@@ -44,7 +44,7 @@ export function toGeometry(shape: Shape): Geometry {
 
 const openRing = (coords: number[][]): LatLng[] => {
   const r = coords.map(ll);
-  if (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1]) r.pop();
+  if (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r.pop();
   return r;
 };
 
@@ -61,8 +61,8 @@ export function shapeOf(f: Pick<MapFeature, "geometry" | "properties">): Shape |
     case "MultiPoint": return { kind: "multipoint", points: g.coordinates.map(ll) };
     case "LineString": return { kind: "line", points: g.coordinates.map(ll) };
     case "MultiLineString": return { kind: "multiline", lines: g.coordinates.map((l) => l.map(ll)) };
-    case "Polygon": return g.coordinates.length > 1 ? { kind: "polygon", ring: openRing(g.coordinates[0]!), holes: g.coordinates.slice(1).map(openRing) } : { kind: "polygon", ring: openRing(g.coordinates[0]!) };
-    case "MultiPolygon": return { kind: "multipolygon", polygons: g.coordinates.map((p) => (p.length > 1 ? { ring: openRing(p[0]!), holes: p.slice(1).map(openRing) } : { ring: openRing(p[0]!) })) };
+    case "Polygon": return g.coordinates.length > 1 ? { kind: "polygon", ring: openRing(g.coordinates[0]), holes: g.coordinates.slice(1).map(openRing) } : { kind: "polygon", ring: openRing(g.coordinates[0]) };
+    case "MultiPolygon": return { kind: "multipolygon", polygons: g.coordinates.map((p) => (p.length > 1 ? { ring: openRing(p[0]), holes: p.slice(1).map(openRing) } : { ring: openRing(p[0]) })) };
     default: return null;
   }
 }
@@ -106,12 +106,12 @@ export function withParts(shape: Shape, parts: Part[]): Shape | null {
   const ordered = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([, ps]) => ps.sort((a, b) => a.id[1] - b.id[1]));
   switch (shape.kind) {
     case "point": return parts[0] && parts[0].pts[0] ? { kind: "point", at: parts[0].pts[0] } : null;
-    case "multipoint": { const pts = ordered.map((g) => g[0]!.pts[0]!); return pts.length ? { kind: "multipoint", points: pts } : null; }
+    case "multipoint": { const pts = ordered.map((g) => g[0].pts[0]); return pts.length ? { kind: "multipoint", points: pts } : null; }
     case "line": return parts[0] && parts[0].pts.length >= 2 ? { kind: "line", points: parts[0].pts } : null;
-    case "multiline": { const lines = ordered.map((g) => g[0]!.pts).filter((l) => l.length >= 2); return lines.length ? { kind: "multiline", lines } : null; }
-    case "polygon": { const g = ordered[0]; if (!g || g[0]!.id[1] !== 0) return null; const holes = g.slice(1).map((h) => h.pts); return holes.length ? { kind: "polygon", ring: g[0]!.pts, holes } : { kind: "polygon", ring: g[0]!.pts }; }
+    case "multiline": { const lines = ordered.map((g) => g[0].pts).filter((l) => l.length >= 2); return lines.length ? { kind: "multiline", lines } : null; }
+    case "polygon": { const g = ordered[0]; if (!g || g[0].id[1] !== 0) return null; const holes = g.slice(1).map((h) => h.pts); return holes.length ? { kind: "polygon", ring: g[0].pts, holes } : { kind: "polygon", ring: g[0].pts }; }
     case "multipolygon": {
-      const polygons = ordered.filter((g) => g[0]!.id[1] === 0).map((g) => { const holes = g.slice(1).map((h) => h.pts); return holes.length ? { ring: g[0]!.pts, holes } : { ring: g[0]!.pts }; });
+      const polygons = ordered.filter((g) => g[0].id[1] === 0).map((g) => { const holes = g.slice(1).map((h) => h.pts); return holes.length ? { ring: g[0].pts, holes } : { ring: g[0].pts }; });
       return polygons.length ? { kind: "multipolygon", polygons } : null;
     }
     default: return null; // rectangle and circle are not edited vertex by vertex
@@ -181,7 +181,7 @@ export interface ValidateOptions {
 }
 
 const ringsCross = (a: readonly LatLng[], b: readonly LatLng[]): boolean => {
-  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) if (segmentsCross(a[i]!, a[(i + 1) % a.length]!, b[j]!, b[(j + 1) % b.length]!)) return true;
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) if (segmentsCross(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) return true;
   return false;
 };
 
@@ -196,7 +196,7 @@ function polygonIssues(p: PolygonParts): { errors: string[]; warnings: string[] 
       if (h.some((pt) => !pointInRing(pt, p.ring)) || ringsCross(h, p.ring)) errors.push("A hole must lie inside the polygon.");
     }
     const holes = p.holes ?? [];
-    for (let i = 0; i < holes.length; i++) for (let j = i + 1; j < holes.length; j++) if (ringsCross(holes[i]!, holes[j]!)) warnings.push("Two holes overlap.");
+    for (let i = 0; i < holes.length; i++) for (let j = i + 1; j < holes.length; j++) if (ringsCross(holes[i], holes[j])) warnings.push("Two holes overlap.");
   }
   return { errors, warnings };
 }
@@ -216,7 +216,7 @@ export function checkShape(shape: Shape): { errors: string[]; warnings: string[]
     case "multipolygon": {
       if (!shape.polygons.length) errors.push("Add at least one polygon.");
       shape.polygons.forEach((p) => { const r = polygonIssues(p); errors.push(...r.errors); warnings.push(...r.warnings); });
-      for (let i = 0; i < shape.polygons.length; i++) for (let j = i + 1; j < shape.polygons.length; j++) if (ringsCross(shape.polygons[i]!.ring, shape.polygons[j]!.ring)) warnings.push("Two parts overlap.");
+      for (let i = 0; i < shape.polygons.length; i++) for (let j = i + 1; j < shape.polygons.length; j++) if (ringsCross(shape.polygons[i].ring, shape.polygons[j].ring)) warnings.push("Two parts overlap.");
       break;
     }
     case "rectangle": if (shape.a[0] === shape.b[0] || shape.a[1] === shape.b[1]) errors.push("The rectangle has no area."); break;
@@ -228,7 +228,7 @@ export function checkShape(shape: Shape): { errors: string[]; warnings: string[]
 /** Returns a message when the shape cannot be saved, or null */
 export function validateShape(shape: Shape, options: ValidateOptions = {}): string | null {
   const { errors, warnings } = checkShape(shape);
-  if (errors.length) return errors[0]!;
+  if (errors.length) return errors[0];
   if ((options.selfIntersection ?? "reject") === "reject" && warnings.some((w) => /crosses/.test(w))) return "The polygon crosses itself.";
   return null;
 }
@@ -237,7 +237,7 @@ export function validateShape(shape: Shape, options: ValidateOptions = {}): stri
 export interface Measurement { length?: number; perimeter?: number; area?: number; radius?: number; width?: number; height?: number; label: string }
 
 const polygonArea = (p: PolygonParts) => Math.max(0, ringArea(p.ring) - (p.holes ?? []).reduce((s, h) => s + ringArea(h), 0));
-const polygonPerimeter = (p: PolygonParts) => [p.ring, ...(p.holes ?? [])].reduce((s, r) => s + pathLength([...r, r[0]!]), 0);
+const polygonPerimeter = (p: PolygonParts) => [p.ring, ...(p.holes ?? [])].reduce((s, r) => s + pathLength([...r, r[0]]), 0);
 
 export function measure(shape: Shape): Measurement {
   switch (shape.kind) {
@@ -255,7 +255,7 @@ export function measure(shape: Shape): Measurement {
     }
     case "rectangle": {
       const r = rectangleRing(shape.a, shape.b);
-      const width = distance(r[0]!, r[1]!), height = distance(r[1]!, r[2]!), area = ringArea(r);
+      const width = distance(r[0], r[1]), height = distance(r[1], r[2]), area = ringArea(r);
       return { width, height, area, perimeter: 2 * (width + height), label: `${formatDistance(width)} \u00d7 ${formatDistance(height)} \u00b7 ${formatArea(area)}` };
     }
     case "circle": { const area = Math.PI * shape.radius ** 2; return { radius: shape.radius, area, perimeter: 2 * Math.PI * shape.radius, label: `r ${formatDistance(shape.radius)} \u00b7 ${formatArea(area)}` }; }

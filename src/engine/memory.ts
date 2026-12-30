@@ -33,5 +33,5 @@ export class MemoryEngine implements MapEngineAdapter {
   addFeature(f: MapFeature) { this.features.set(f.id, f); }
   updateFeature(f: MapFeature) { this.features.set(f.id, f); }
   removeFeature(id: FeatureId) { this.features.delete(id); this.popups.delete(id); }
-  setPopup(id: FeatureId, content: PopupContent | null) { content === null ? this.popups.delete(id) : this.popups.set(id, content); }
+  setPopup(id: FeatureId, content: PopupContent | null) { if (content === null) this.popups.delete(id); else this.popups.set(id, content); }
 }

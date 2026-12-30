@@ -17,12 +17,23 @@ export type ToolKind = "point" | "line" | "polygon" | "rectangle" | "circle";
 export type DrawMode = "select" | ToolKind;
 export type PartId = [group: number, ring: number];
 
-export interface DrawStyle { stroke?: string; fill?: string; fillOpacity?: number; strokeWidth?: number }
+export interface DrawStyle {
+  /** Line color. */
+  stroke?: string;
+  /** Fill color. */
+  fill?: string;
+  /** 0 to 1. */
+  fillOpacity?: number;
+  /** Line width in pixels. */
+  strokeWidth?: number;
+}
 
 export interface DrawingOptions {
   /** Snap to nearby vertices of drawn shapes (default on, 12 px). Hold Alt to bypass. */
   snap?: boolean | { distance?: number };
+  /** Default look of new shapes. */
   style?: DrawStyle;
+  /** Prefix of the ids of drawn shapes (default "draw-"). */
   idPrefix?: string;
   /** Undo steps kept (default 200) */
   historyLimit?: number;
@@ -31,7 +42,14 @@ export interface DrawingOptions {
    * fixCrossings()), "reject" refuses it. Default "allow".
    */
   selfIntersection?: "allow" | "reject";
+  /**
+   * A popup on every shape that says its name and size ("Polygon 1: 2.4 km\u00b2"), kept up to date as it changes.
+   * true, or `{ format }` to write your own text (text only, never HTML).
+   */
+  popups?: boolean | { format?: (info: { name: string; kind: string; label: string }) => string };
 }
+const str = (v: unknown, fallback: string): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : fallback);
+const KIND_NAMES: Record<string, string> = { point: "Marker", multipoint: "Markers", line: "Line", multiline: "Lines", polygon: "Polygon", multipolygon: "Multi-polygon", rectangle: "Rectangle", circle: "Circle" };
 
 /** What an in-progress "add hole" or "add part" is adding to */
 export interface DrawTarget { id: string; as: "hole" | "part" }
@@ -82,6 +100,7 @@ export class Drawing {
   private offs: Unsubscribe[] = [];
   private removeOverlay: () => void;
   private emitter = new Emitter<DrawingEvents>();
+  /** Subscribe to mode, draft, geometry:create, geometry:change, geometry:delete, select, history, warning, invalid and cancel. Returns an unsubscribe function. */
   readonly on = this.emitter.on.bind(this.emitter);
 
   private owned = new Set<string>();
@@ -117,6 +136,7 @@ export class Drawing {
     this.prefix = options.idPrefix ?? "shape-";
     this.limit = options.historyLimit ?? 200;
     this.policy = options.selfIntersection ?? "allow";
+    this.popupOpt = options.popups;
 
     this.root.className = "tui-draw-layer";
     this.root.style.cssText = "left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden";
@@ -155,9 +175,11 @@ export class Drawing {
   }
 
   // ---------- public state
+  /** The current tool: "select", "point", "line", "polygon", "rectangle" or "circle". */
   get mode(): DrawMode { return this._mode; }
   /** Change how a polygon whose edges cross itself is treated from now on */
   setSelfIntersection(policy: "allow" | "reject") { this.policy = policy; }
+  /** How a polygon whose edges cross itself is treated now ("allow" or "reject"). */
   get selfIntersection() { return this.policy; }
   /** The shape the handles belong to: the one selected, or the most recently added to a multi-selection */
   get selectedId(): string | null { return this.sel[this.sel.length - 1] ?? null; }
@@ -165,7 +187,9 @@ export class Drawing {
   get selection(): readonly string[] { return this.sel; }
   /** Set while "add hole" / "add part" is waiting for you to draw */
   get target(): DrawTarget | null { return this._target; }
+  /** Whether there is something to undo. */
   get canUndo() { return this.undoStack.length > 0; }
+  /** Whether there is something to redo. */
   get canRedo() { return this.redoStack.length > 0; }
   /** Ids of the features this drawing manages */
   list(): string[] { return [...this.owned]; }
@@ -175,6 +199,7 @@ export class Drawing {
     return s ? checkShape(s) : { errors: [], warnings: [] };
   }
 
+  /** Pick a tool. */
   setMode(mode: DrawMode) {
     if (mode === this._mode && !this._target) return;
     this.beginTool(mode, null);
@@ -193,6 +218,7 @@ export class Drawing {
     this.render();
   }
 
+  /** Select a shape (or several with `additive`), or pass null to clear the selection. */
   select(id: string | null, o: { additive?: boolean } = {}) {
     if (id !== null && (!this.owned.has(id) || !this.map.features.get(id))) id = null;
     let next: string[];
@@ -234,6 +260,7 @@ export class Drawing {
     return true;
   }
 
+  /** Change the look of a shape. */
   setStyle(id: string, style: DrawStyle) {
     const f = this.map.features.get(id);
     if (!f || !this.owned.has(id)) return;
@@ -294,7 +321,7 @@ export class Drawing {
     if (sets.length < (op === "union" ? 1 : 2)) { this.emitter.emit("invalid", { message: "Select at least two areas first." }); return null; }
     const result = this.runOp(op, sets);
     if (!result) return null;
-    const first = this.map.features.get(ids[0]!)!;
+    const first = this.map.features.get(ids[0])!;
     const copies = ids.map((i) => clone(this.map.features.get(i)!));
     ids.forEach((i) => this.doRemove(i));
     const id = `${this.prefix}${++this.counter}`;
@@ -317,18 +344,20 @@ export class Drawing {
 
   private runOp(op: BooleanOp, sets: PolyRings[][]): Shape | null {
     let out: PolyRings[];
-    try { out = booleanOp(op, sets[0]!, ...sets.slice(1)); }
+    try { out = booleanOp(op, sets[0], ...sets.slice(1)); }
     catch { this.emitter.emit("invalid", { message: "Those shapes could not be combined." }); return null; }
     if (!out.length) { this.emitter.emit("invalid", { message: "Nothing is left after that." }); return null; }
-    return out.length === 1 ? { kind: "polygon", ring: out[0]!.ring, holes: out[0]!.holes } : { kind: "multipolygon", polygons: out.map((p) => ({ ring: p.ring, holes: p.holes })) };
+    return out.length === 1 ? { kind: "polygon", ring: out[0].ring, holes: out[0].holes } : { kind: "multipolygon", polygons: out.map((p) => ({ ring: p.ring, holes: p.holes })) };
   }
 
+  /** Undo the last change. */
   undo() {
     const cmd = this.undoStack.pop();
     if (!cmd) return;
     cmd.undo(); this.redoStack.push(cmd);
     this.afterHistory();
   }
+  /** Redo the last undone change. */
   redo() {
     const cmd = this.redoStack.pop();
     if (!cmd) return;
@@ -403,6 +432,7 @@ export class Drawing {
     }
   }
 
+  /** Throw away the shape being drawn. */
   cancelDraft(emit = true) {
     if (!this.draft) return;
     this.draft = null; this.cursor = null;
@@ -411,6 +441,51 @@ export class Drawing {
     this.render();
   }
 
+  private nameCount: Record<string, number> = {};
+  private popupOpt: DrawingOptions["popups"];
+  private refreshPopup(f: MapFeature) {
+    if (!this.popupOpt) return;
+    const shape = shapeOf(f);
+    if (!shape) return;
+    const info = { name: str(f.properties["name"], "Shape"), kind: shape.kind, label: measure(shape).label };
+    const text = typeof this.popupOpt === "object" && this.popupOpt.format ? this.popupOpt.format(info) : `${info.name}: ${info.label}`;
+    this.map.features.setPopup(f.id, text);
+  }
+  /** The name of a shape: "Polygon 1" unless you renamed it or imported it with a `name` */
+  nameOf(id: string): string { return str(this.map.features.get(id)?.properties["name"], ""); }
+  /** Give a shape a new name (kept in `properties.name`, so it exports with the GeoJSON). Not an undo step. */
+  rename(id: string, name: string) {
+    const f = this.map.features.get(id);
+    if (!f || !this.owned.has(id)) return;
+    const after = this.map.features.update(id, { properties: { ...f.properties, name: name.trim() || this.nameOf(id) } });
+    this.refreshPopup(after);
+    this.emitter.emit("geometry:change", { before: f, after });
+  }
+  /** Zoom to a shape, to several, or (no argument) to everything drawn */
+  fit(ids?: string | readonly string[], options?: Parameters<MapController["view"]["fitFeatures"]>[1]) { this.map.view.fitFeatures(ids ?? [...this.owned], options); }
+  /** Save every shape as a GeoJSON file in the browser's downloads */
+  download(filename = "tantuui-shapes.geojson") {
+    const blob = new Blob([JSON.stringify(this.exportGeoJSON(), null, 2)], { type: "application/geo+json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  /** Read a GeoJSON file (from an <input type=file>, a drop, ...) and add its shapes. A file that is not JSON is reported in `skipped`. */
+  async importFile(file: Blob): Promise<{ added: string[]; skipped: { index: number; reason: string }[] }> {
+    let data: unknown;
+    try { data = JSON.parse(await file.text()); } catch { return { added: [], skipped: [{ index: -1, reason: "that file is not valid JSON" }] }; }
+    return this.importGeoJSON(data);
+  }
+  /** Open the browser's file chooser, import the GeoJSON file that is picked, and zoom to it. Resolves with null if nothing was picked. */
+  pickFile(): Promise<{ added: string[]; skipped: { index: number; reason: string }[] } | null> {
+    return new Promise((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file"; input.accept = ".geojson,.json,application/geo+json";
+      input.onchange = async () => { const f = input.files?.[0]; if (!f) return resolve(null); const r = await this.importFile(f); if (r.added.length) this.fit(r.added); resolve(r); };
+      input.addEventListener("cancel", () => resolve(null));
+      input.click();
+    });
+  }
+  /** Every shape as a GeoJSON FeatureCollection. */
   exportGeoJSON(): FeatureCollection {
     const features: Feature[] = [];
     for (const id of this.owned) {
@@ -452,6 +527,7 @@ export class Drawing {
     return out;
   }
 
+  /** Remove the drawing layer and its listeners. */
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
@@ -468,14 +544,19 @@ export class Drawing {
   private snapshot(f: MapFeature): Snapshot { return { geometry: clone(f.geometry), properties: clone(f.properties) }; }
 
   private doCreate(f: { id: string; geometry: MapFeature["geometry"]; properties: Record<string, unknown> }): MapFeature {
-    const feature = this.map.features.add({ id: f.id, geometry: clone(f.geometry), properties: clone(f.properties) });
+    const props = clone(f.properties);
+    // Every shape gets a name ("Polygon 1") unless it came with one
+    if (typeof props["name"] !== "string" || !props["name"]) { const k = str(props["kind"], "shape"); props["name"] = `${KIND_NAMES[k] ?? "Shape"} ${(this.nameCount[k] = (this.nameCount[k] ?? 0) + 1)}`; }
+    const feature = this.map.features.add({ id: f.id, geometry: clone(f.geometry), properties: props });
     this.owned.add(feature.id);
+    this.refreshPopup(feature);
     this.emitter.emit("geometry:create", { feature });
     return feature;
   }
   private doUpdate(id: string, to: Snapshot) {
     const before = this.map.features.get(id)!;
     const after = this.map.features.update(id, { geometry: clone(to.geometry), properties: clone(to.properties) });
+    this.refreshPopup(after);
     this.emitter.emit("geometry:change", { before, after });
   }
   private doRemove(id: string) {
@@ -580,8 +661,8 @@ export class Drawing {
     switch (d.kind) {
       case "line": return pts.length >= 2 ? { kind: "line", points: pts } : null;
       case "polygon": return pts.length >= 3 ? { kind: "polygon", ring: pts } : null;
-      case "rectangle": return pts.length >= 2 ? { kind: "rectangle", a: pts[0]!, b: pts[1]! } : null;
-      case "circle": return pts.length >= 2 ? { kind: "circle", center: pts[0]!, radius: distance(pts[0]!, pts[1]!) } : null;
+      case "rectangle": return pts.length >= 2 ? { kind: "rectangle", a: pts[0], b: pts[1] } : null;
+      case "circle": return pts.length >= 2 ? { kind: "circle", center: pts[0], radius: distance(pts[0], pts[1]) } : null;
       default: return null;
     }
   }
@@ -607,7 +688,7 @@ export class Drawing {
       else if (this.sel.length) { e.preventDefault(); this.delete(); }
     } else if (!e.shiftKey) {
       const modes: Record<string, DrawMode> = { v: "select", m: "point", l: "line", p: "polygon", r: "rectangle", c: "circle" };
-      if (modes[k]) this.setMode(modes[k]!);
+      if (modes[k]) this.setMode(modes[k]);
     }
   }
 
@@ -627,7 +708,7 @@ export class Drawing {
 
   // ---------- editing handles
   /** Handles are shown for a single selected shape only */
-  private handleId(): string | null { return this.sel.length === 1 ? this.sel[0]! : null; }
+  private handleId(): string | null { return this.sel.length === 1 ? this.sel[0] : null; }
   private handleShape(): Shape | null {
     const id = this.handleId(), f = id ? this.map.features.get(id) : undefined;
     return f ? shapeOf(f) : null;
@@ -707,12 +788,12 @@ export class Drawing {
       if (!Drawing.edgeKinds.has(shape.kind)) break;
       const sp = part.pts.map((pt) => this.surface.latLngToPoint(pt));
       const edges = part.closed ? sp.length : sp.length - 1;
-      for (let i = 0; i < edges; i++) { const a = sp[i]!, b = sp[(i + 1) % sp.length]!; mids.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); }
+      for (let i = 0; i < edges; i++) { const a = sp[i], b = sp[(i + 1) % sp.length]; mids.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); }
     }
     this.gHandles.querySelectorAll<SVGCircleElement>('[data-role="mid"]').forEach((el, i) => { const p = mids[i]; if (p) { el.setAttribute("cx", p.x.toFixed(1)); el.setAttribute("cy", p.y.toFixed(1)); } });
     const rad = this.gHandles.querySelector('[data-role="radius"]');
     if (rad && shape.kind === "circle") {
-      const edge = this.surface.latLngToPoint(circleRing(shape.center, shape.radius, 4)[1]!);
+      const edge = this.surface.latLngToPoint(circleRing(shape.center, shape.radius, 4)[1]);
       rad.setAttribute("cx", edge.x.toFixed(1)); rad.setAttribute("cy", edge.y.toFixed(1));
     }
   }
@@ -780,7 +861,7 @@ export class Drawing {
     this.editDrag(id, e, (ev, base) => {
       const { at, snapped } = this.pointAt(ev, id);
       let shape: Shape | null;
-      if (base.kind === "rectangle") { const corners = rectangleRing(base.a, base.b); shape = { kind: "rectangle", a: at, b: corners[(index + 2) % 4]! }; }
+      if (base.kind === "rectangle") { const corners = rectangleRing(base.a, base.b); shape = { kind: "rectangle", a: at, b: corners[(index + 2) % 4] }; }
       else if (base.kind === "circle") shape = { kind: "circle", center: at, radius: base.radius };
       else shape = movePoint(base, part, index, at);
       return { shape: shape ?? base, snapped: snapped ? at : null };
@@ -793,7 +874,7 @@ export class Drawing {
     if (!f || !base) return;
     const p = partsOf(base).find((x) => sameId(x.id, part));
     if (!p) return;
-    const a = this.surface.latLngToPoint(p.pts[edge]!), b = this.surface.latLngToPoint(p.pts[(edge + 1) % p.pts.length]!);
+    const a = this.surface.latLngToPoint(p.pts[edge]), b = this.surface.latLngToPoint(p.pts[(edge + 1) % p.pts.length]);
     const mid = this.surface.pointToLatLng({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     const grown = insertPoint(base, part, edge, mid);
     if (!grown) return;

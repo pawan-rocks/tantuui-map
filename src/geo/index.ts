@@ -43,7 +43,7 @@ export function destination(from: LatLng, brg: number, meters: number): LatLng {
 
 export function pathLength(path: readonly LatLng[]): number {
   let total = 0;
-  for (let i = 1; i < path.length; i++) total += distance(path[i - 1]!, path[i]!);
+  for (let i = 1; i < path.length; i++) total += distance(path[i - 1], path[i]);
   return total;
 }
 
@@ -53,7 +53,7 @@ export function ringArea(ring: readonly LatLng[]): number {
   if (n < 3) return 0;
   let sum = 0;
   for (let i = 0; i < n; i++) {
-    const p1 = ring[i]!, p2 = ring[(i + 1) % n]!;
+    const p1 = ring[i], p2 = ring[(i + 1) % n];
     sum += rad(p2[1] - p1[1]) * (2 + Math.sin(rad(p1[0])) + Math.sin(rad(p2[0])));
   }
   return Math.abs((sum * EARTH_RADIUS * EARTH_RADIUS) / 2);
@@ -64,7 +64,7 @@ export function pointInRing(point: LatLng, ring: readonly LatLng[]): boolean {
   let inside = false;
   const [y, x] = point;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [yi, xi] = ring[i]!, [yj, xj] = ring[j]!;
+    const [yi, xi] = ring[i], [yj, xj] = ring[j];
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
@@ -76,7 +76,7 @@ export function distanceToRing(point: LatLng, ring: readonly LatLng[]): number {
   const px = 0, py = 0;
   let best = Infinity;
   for (let i = 0; i < ring.length; i++) {
-    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    const a = ring[i], b = ring[(i + 1) % ring.length];
     const ax = (a[1] - point[1]) * kx, ay = (a[0] - point[0]) * ky, bx = (b[1] - point[1]) * kx, by = (b[0] - point[0]) * ky;
     const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
     const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
@@ -96,10 +96,10 @@ export function ringSelfIntersects(ring: readonly LatLng[]): boolean {
   const n = ring.length;
   if (n < 4) return false;
   for (let i = 0; i < n; i++) {
-    const a = ring[i]!, b = ring[(i + 1) % n]!;
+    const a = ring[i], b = ring[(i + 1) % n];
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue; // first and last edge share a vertex
-      if (segmentsCross(a, b, ring[j]!, ring[(j + 1) % n]!)) return true;
+      if (segmentsCross(a, b, ring[j], ring[(j + 1) % n])) return true;
     }
   }
   return false;
@@ -145,7 +145,7 @@ export function geodesicPath(points: readonly LatLng[], maxSegmentMeters = 100_0
   const out: LatLng[] = [];
   points.forEach((p, i) => {
     if (i === 0) { out.push(p); return; }
-    const prev = points[i - 1]!, steps = Math.min(512, Math.ceil(distance(prev, p) / maxSegmentMeters));
+    const prev = points[i - 1], steps = Math.min(512, Math.ceil(distance(prev, p) / maxSegmentMeters));
     for (let k = 1; k < steps; k++) out.push(interpolate(prev, p, k / steps));
     out.push(p);
   });
@@ -177,7 +177,7 @@ export function isLocationOnEdge(point: LatLng, path: readonly LatLng[], toleran
   const n = closed ? path.length : path.length - 1;
   const kx = Math.cos(rad(point[0])) * EARTH_RADIUS * (Math.PI / 180), ky = EARTH_RADIUS * (Math.PI / 180);
   for (let i = 0; i < n; i++) {
-    const a = path[i]!, b = path[(i + 1) % path.length]!;
+    const a = path[i], b = path[(i + 1) % path.length];
     const ax = (a[1] - point[1]) * kx, ay = (a[0] - point[0]) * ky, bx = (b[1] - point[1]) * kx, by = (b[0] - point[0]) * ky;
     const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
     const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, (-ax * dx - ay * dy) / len2));
@@ -204,3 +204,32 @@ export const spherical = {
   computeArea: ringArea,
   interpolate,
 };
+
+// ---------------------------------------------------------------- positions and sample points
+/** Every position of a GeoJSON geometry (or of anything with `coordinates`) as [lat, lng], in order */
+export function positionsOf(geometry: { coordinates?: unknown; geometries?: unknown[] } | null | undefined): LatLng[] {
+  const out: LatLng[] = [];
+  const walk = (c: unknown): void => { if (Array.isArray(c) && typeof c[0] === "number") out.push([c[1] as number, c[0]]); else if (Array.isArray(c)) c.forEach(walk); };
+  if (geometry?.geometries) for (const g of geometry.geometries) out.push(...positionsOf(g as { coordinates?: unknown }));
+  else walk(geometry?.coordinates);
+  return out;
+}
+/** A repeatable random number generator (0 up to 1): the same seed gives the same numbers on every machine */
+export function seededRandom(seed = 1): () => number { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32); }
+/** `count` points in a bell-shaped cloud around a center; `spread` is the standard deviation in degrees. Handy for sample data. */
+export function gaussianPoints(center: LatLng, count: number, spread = 0.05, random: () => number = Math.random): LatLng[] {
+  const g = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  return Array.from({ length: count }, () => [center[0] + g() * spread, center[1] + g() * spread] as LatLng);
+}
+/** `count` points spread evenly over a disc of `radius` meters (a sunflower spiral, so they never overlap) */
+export function spiralPoints(center: LatLng, count: number, radius = 5000): LatLng[] {
+  return Array.from({ length: count }, (_, i) => destination(center, (i * 137.508) % 360, Math.sqrt((i + 0.5) / count) * radius));
+}
+/** `count` points on a circle of `radius` meters, the first at bearing `start` (degrees from north, clockwise) */
+export function ringPoints(center: LatLng, count: number, radius: number, start = 0): LatLng[] {
+  return Array.from({ length: count }, (_, i) => destination(center, (start + (360 * i) / count) % 360, radius));
+}
+/** `count` random points inside a disc of `radius` meters */
+export function scatterPoints(center: LatLng, count: number, radius: number, random: () => number = Math.random): LatLng[] {
+  return Array.from({ length: count }, () => destination(center, random() * 360, Math.sqrt(random()) * radius));
+}

@@ -21,11 +21,17 @@ export interface FitBoundsOptions extends ViewOptions {
 }
 
 export interface MapOptions {
+  /** Where the map starts, as [latitude, longitude]. */
   center: LatLng;
+  /** Starting zoom. Fractional values such as 12.5 are fine. It is limited to `minZoom` and `maxZoom`. */
   zoom: number;
+  /** Lowest zoom the user can reach (default 0; the map never zooms out further than the world fills the box). */
   minZoom?: number;
+  /** Highest zoom the user can reach (default: the highest zoom of the tile layers, usually 18 or 19). */
   maxZoom?: number;
+  /** "light" (default), "dark" (re-colors the tiles for night use) or "custom" (leaves every color to your CSS). */
   theme?: "light" | "dark" | "custom";
+  /** Show the tile credit line (default true). Keep it on with OpenStreetMap tiles: their license requires the credit. */
   attributionControl?: boolean;
   /** Show a metric scale bar (default true) */
   scaleControl?: boolean;
@@ -40,12 +46,17 @@ export interface MapOptions {
 }
 
 export interface MapFeature<P = Record<string, unknown>> {
+  /** Unique id of the feature. */
   id: FeatureId;
+  /** A GeoJSON geometry (Point, LineString, Polygon, their Multi versions, or a GeometryCollection). */
   geometry: Geometry;
+  /** Anything you want to keep with the feature. Some keys change how it looks: `style`, `className`, `tooltip`, `icon`, `label`, `draggable`, `geodesic`, `kind`, and `pane: "base"` (draw the shape in the bottom shape layer, under India names and under every other shape). */
   properties: P;
   /** Starts at 1 and increases by 1 on every update */
   version: number;
+  /** false hides the feature without removing it. */
   visible?: boolean;
+  /** false makes the feature ignore the pointer (no hover, click or popup). Default true. */
   interactive?: boolean;
 }
 
@@ -68,7 +79,9 @@ export interface MarkerProperties {
   tooltip?: string;
   /** The user can drag the marker; on drop the feature's geometry is updated and feature:dragend fires */
   draggable?: boolean;
+  /** 0 (invisible) to 1 (default). */
   opacity?: number;
+  /** Stacking order among markers; higher is on top. */
   zIndex?: number;
   /** "drop" plays the drop-in animation, "bounce" bounces until removed */
   animation?: "drop" | "bounce";
@@ -80,10 +93,17 @@ export interface MarkerProperties {
 export type FeaturePatch = Partial<Omit<MapFeature, "id" | "version">>;
 
 export interface TileProviderConfig {
+  /** A name for the layer. */
   id: string;
+  /** URL template (http or https) with {z}, {x} and {y}. Also {-y} (flipped, for TMS servers), {quadkey} (Bing style), {s} (a subdomain) and {r} ("@2x" on high-density screens). Any placeholder may appear more than once. */
   url: string;
+  /** Credit text shown on the map. Only http(s) links are kept. Required, but may be an empty string for a private layer (check your tile provider's terms first). */
   attribution: string;
+  /** Lowest zoom the server has tiles for (default 0). */
+  minZoom?: number;
+  /** Highest zoom the server has tiles for. */
   maxZoom?: number;
+  /** Values that replace {s} in the URL, for example ["a", "b", "c"]. */
   subdomains?: string[];
 }
 
@@ -177,6 +197,7 @@ export interface MapEngineAdapter {
 }
 
 export interface MapController {
+  /** Move and read the view: `setView`, `setCenter`, `setZoom`, `fitBounds`, `fitPoints`, `fitFeatures`, `panBy`, `setMaxBounds`, `getBounds`, `getCenter`, `getZoom`, `invalidateSize`. */
   readonly view: {
     setCenter(center: LatLng, options?: ViewOptions): void;
     setZoom(zoom: number, options?: ViewOptions): void;
@@ -185,6 +206,10 @@ export interface MapController {
     /** Move the view by screen pixels */
     panBy(dx: number, dy: number, options?: ViewOptions): void;
     fitBounds(bounds: LatLngBounds, options?: FitBoundsOptions): void;
+    /** Show all of these positions. One position centers on it at `maxZoom` (default 16); none does nothing. */
+    fitPoints(points: readonly LatLng[], options?: FitBoundsOptions & { maxZoom?: number }): void;
+    /** Show the feature(s) with these ids. Unknown ids are ignored. */
+    fitFeatures(ids: FeatureId | readonly FeatureId[], options?: FitBoundsOptions & { maxZoom?: number }): void;
     /** Keep the view inside these bounds, or pass null to remove the limit */
     setMaxBounds(bounds: LatLngBounds | null): void;
     invalidateSize(): void;
@@ -194,6 +219,7 @@ export interface MapController {
   };
   /** Screen access for add-ons. Null with an engine that has no screen. */
   readonly surface: MapSurface | null;
+  /** Add, update, remove, get and list features, and set their popups. */
   readonly features: {
     add(feature: NewMapFeature): MapFeature;
     update(id: FeatureId, patch: FeaturePatch): MapFeature;
@@ -203,6 +229,7 @@ export interface MapController {
     /** Set or clear (null) the popup for a feature */
     setPopup(id: FeatureId, content: PopupContent | null): void;
   };
+  /** Add, remove, show, hide and order tile layers. */
   readonly layers: {
     /** Add a tile layer from a preset name ("osm", "carto-light", "carto-dark") or a custom config */
     addTiles(provider: string | TileProviderConfig): string;
@@ -211,9 +238,12 @@ export interface MapController {
     remove(id: string): void;
     list(): readonly string[];
   };
+  /** Subscribe to map and feature events with `events.on(type, listener)`; it returns a function that unsubscribes. Types include map:click, map:move, map:viewchange, map:dblclick, map:contextmenu, feature:click, feature:hover, feature:dragend. */
   readonly events: {
     on<K extends MapEventType>(type: K, listener: (event: MapEventMap[K]) => void): Unsubscribe;
   };
+  /** true after `destroy()`. */
   readonly destroyed: boolean;
+  /** Remove the map, its layers and every listener. */
   destroy(): void;
 }

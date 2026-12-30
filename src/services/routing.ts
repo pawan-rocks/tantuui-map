@@ -22,13 +22,22 @@ export interface RouteResult {
   duration: number;
   /** The line to draw */
   geometry: LatLng[];
+  /** Turn-by-turn instructions. */
   steps: RouteStep[];
   /** Where the waypoints were snapped to the road network */
   waypoints: LatLng[];
+  /** The main road names, for example "via Ring Road". */
   summary?: string;
 }
 
-export interface RouteOptions { mode?: TravelMode; signal?: AbortSignal; alternatives?: boolean }
+export interface RouteOptions {
+  /** "driving", "walking" or "cycling". */
+  mode?: TravelMode;
+  /** An AbortSignal to cancel the request. */
+  signal?: AbortSignal;
+  /** Also return alternative routes. */
+  alternatives?: boolean;
+}
 
 /** Anything that can find a route. Implement it for Google, Mapbox, GraphHopper or your own backend. */
 export interface Router { route(points: readonly LatLng[], options?: RouteOptions): Promise<RouteResult[]> }
@@ -36,6 +45,7 @@ export interface Router { route(points: readonly LatLng[], options?: RouteOption
 export interface OsrmOptions {
   /** Base URL per mode. Defaults: the public OSRM demo server for driving and openstreetmap.de for walking and cycling. They are for light use; run your own for production. */
   endpoints?: Partial<Record<TravelMode, string>>;
+  /** Use your own fetch (headers, caching, tests). */
   fetch?: typeof fetch;
 }
 
@@ -62,7 +72,7 @@ export function describeManeuver(step: OsrmStep): string {
     case "fork": return `Keep ${dir || "straight"} at the fork${road}`;
     case "end of road": return `At the end of the road, turn ${dir}${road}`;
     case "roundabout": case "rotary": return `At the roundabout, take exit ${exit ?? ""}${road}`.trim();
-    default: return `${type[0]!.toUpperCase()}${type.slice(1)}${dir ? ` ${dir}` : ""}${road}`;
+    default: return `${type[0].toUpperCase()}${type.slice(1)}${dir ? ` ${dir}` : ""}${road}`;
   }
 }
 
@@ -104,7 +114,7 @@ export function showRoute(map: MapController, route: RouteResult, options: { id?
   const line = map.features.add({ id: `${id}-line`, geometry: { type: "LineString", coordinates: route.geometry.map((p) => [p[1], p[0]]) }, properties: { kind: "route", className: ["tui-route", options.className].filter(Boolean).join(" "), interactive: false, style: { strokeWidth: 5, ...options.style } }, interactive: false });
   const ids: FeatureId[] = [line.id];
   if (options.markers !== false && route.geometry.length) {
-    const ends: [string, LatLng, string][] = [["A", route.geometry[0]!, "#16a34a"], ["B", route.geometry[route.geometry.length - 1]!, "#dc2626"]];
+    const ends: [string, LatLng, string][] = [["A", route.geometry[0], "#16a34a"], ["B", route.geometry[route.geometry.length - 1], "#dc2626"]];
     for (const [label, p, color] of ends) { const m = map.features.add({ id: `${id}-${label}`, geometry: { type: "Point", coordinates: [p[1], p[0]] }, properties: { label, icon: { color }, tooltip: label === "A" ? "Start" : "Destination" } }); ids.push(m.id); }
   }
   let s = 90, w = 180, n = -90, e = -180;

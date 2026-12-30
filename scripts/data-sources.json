@@ -1,0 +1,24 @@
+{
+  "_about": "Every file the data build scripts download, pinned to an exact commit and checked against a SHA-256 before use. Change a pin only after reviewing the new data.",
+  "districts": {
+    "repository": "https://github.com/datta07/INDIAN-SHAPEFILES",
+    "commit": "08490eaab1b9bb4b55addfb1d2c742586c8d22e0",
+    "url": "https://raw.githubusercontent.com/datta07/INDIAN-SHAPEFILES/08490eaab1b9bb4b55addfb1d2c742586c8d22e0/INDIA/INDIA_DISTRICTS.geojson",
+    "sha256": "8acd68e3bd4f35da436a0405606d5554e770f94b021a9ddf62f80c706d4ec35c",
+    "license": "MIT"
+  },
+  "pincodes": {
+    "repository": "https://github.com/datta07/INDIAN-SHAPEFILES",
+    "commit": "08490eaab1b9bb4b55addfb1d2c742586c8d22e0",
+    "url": "https://raw.githubusercontent.com/datta07/INDIAN-SHAPEFILES/08490eaab1b9bb4b55addfb1d2c742586c8d22e0/INDIA/INDIAN_PINCODE_BOUNDARY.geojson",
+    "sha256": "fda259ea5e9a44ad992080f9edb9b21d81e4dc64d27a1812436943d956661947",
+    "license": "MIT"
+  },
+  "names": {
+    "repository": "https://github.com/udit-001/india-maps-data",
+    "commit": "e44e686",
+    "url": "https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@e44e686/geojson/india.geojson",
+    "sha256": "e724c14bc5ee68bcdd6cee8c89222b80cb61e180e55c1dab3d067f09b3b9dc8f",
+    "license": "none stated (used only to repair cut-off district names; no geometry is taken from it)"
+  }
+}

@@ -1,0 +1,122 @@
+name: Publish @tantuui/maps to npm
+
+on:
+  push:
+    tags:
+      - "v*" # e.g. v0.0.1, v0.1.0-beta.1, v0.1.0-dev.1
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 0.0.1, 0.1.0-beta.1, 0.1.0-dev.1)"
+        required: true
+        type: string
+      dist_tag:
+        description: "npm dist-tag"
+        required: true
+        type: choice
+        options:
+          - latest
+          - dev
+          - beta
+        default: latest
+
+permissions:
+  contents: read
+jobs:
+  publish:
+    name: Build, test & publish the package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # sign the npm provenance statement (links the package to this commit and workflow)
+      discussions: write # open a discussion for the release, when RELEASE_DISCUSSION_CATEGORY is set
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Extract version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: $VERSION" >&2
+            exit 1
+          fi
+          echo "TAG_VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Determine dist-tag
+        id: dist_tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.dist_tag }}
+          VERSION: ${{ steps.version.outputs.TAG_VERSION }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "TAG=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          elif [[ "$VERSION" == *"-dev"* ]]; then
+            echo "TAG=dev" >> "$GITHUB_OUTPUT"
+          elif [[ "$VERSION" == *"-"* ]]; then
+            echo "TAG=beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "TAG=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      # One package, @tantuui/maps, with the subpaths /react, /vue, /angular, /draw, /tracking, /india and more.
+      - name: Set package version
+        env:
+          VERSION: ${{ steps.version.outputs.TAG_VERSION }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+      - name: Lint, build, typecheck, test and docs check
+        run: npm run check
+      - name: Build the package
+        run: npm run pack
+      - name: Supply chain checks (audit, lockfile, pins, workflows, package contents)
+        run: npm run security
+      - name: Software bill of materials
+        run: npm run sbom
+      - name: Publish @tantuui/maps to npm, with provenance
+        working-directory: build/packages/tantuui-maps
+        run: |
+          if npm view "@tantuui/maps@$VERSION" version >/dev/null 2>&1; then
+            echo "@tantuui/maps@$VERSION is already on npm, skipping"
+          else
+            npm publish --access public --provenance --tag "$DIST_TAG" --ignore-scripts
+          fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ steps.version.outputs.TAG_VERSION }}
+          DIST_TAG: ${{ steps.dist_tag.outputs.TAG }}
+      # GitHub has two release labels: pre-release (-beta, -dev versions) and production, which is any
+      # release that is not marked pre-release. Production releases are also marked "Latest".
+      # To open a discussion for each release, turn on Discussions in the repo settings and set the
+      # repository variable RELEASE_DISCUSSION_CATEGORY (for example "Announcements").
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.TAG_VERSION }}
+          DISCUSSION_CATEGORY: ${{ vars.RELEASE_DISCUSSION_CATEGORY }}
+        run: |
+          FLAGS=(--generate-notes --title "v$VERSION" --target "$GITHUB_SHA")
+          if [[ "$VERSION" == *"-"* ]]; then FLAGS+=(--prerelease); else FLAGS+=(--latest); fi
+          if [[ -n "$DISCUSSION_CATEGORY" ]]; then FLAGS+=(--discussion-category "$DISCUSSION_CATEGORY"); fi
+          gh release create "v$VERSION" "${FLAGS[@]}" build/sbom.cdx.json || gh release view "v$VERSION"

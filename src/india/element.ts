@@ -2,12 +2,12 @@
 //   <tui-india-map theme="ocean" level="auto" search panel style="height:520px"></tui-india-map>
 //   el.data = { states: { Kerala: 12 } };  el.addEventListener("tui-select", (e) => console.log(e.detail));
 // Attributes: level, district-zoom, theme, labels, search, panel, legend, tooltip, popup, zoom-on-click, states ("Kerala,Goa"), tiles, background,
-// pincodes-url, restrict. Boolean attributes: present = true, "false" = false. For anything else set the `options` property.
+// pincodes, pincodes-url, borders-districts, borders-pincodes, picker, interactive, restrict. Boolean attributes: present = true, "false" = false. For anything else set the `options` property.
 import { createIndiaMap, type IndiaMap } from "./map.js";
 import type { IndiaInfo, IndiaLayer, IndiaLayerOptions, IndiaValues } from "./layer.js";
 import type { TantuMap } from "../vanilla.js";
 
-const OBSERVED = ["level", "district-zoom", "theme", "labels", "search", "panel", "legend", "tooltip", "popup", "zoom-on-click", "states", "tiles", "background", "pincodes-url", "restrict"] as const;
+const OBSERVED = ["level", "district-zoom", "theme", "labels", "search", "panel", "legend", "tooltip", "popup", "zoom-on-click", "states", "tiles", "background", "pincodes", "pincodes-url", "borders-districts", "borders-pincodes", "picker", "interactive", "restrict"] as const;
 const bool = (v: string | null, dflt: boolean) => (v === null ? dflt : v !== "false" && v !== "0");
 export function defineIndiaElement(tag = "tui-india-map"): CustomElementConstructor {
   const existing = customElements.get(tag);
@@ -44,8 +44,12 @@ export function defineIndiaElement(tag = "tui-india-map"): CustomElementConstruc
       if (a("zoom-on-click") !== null) o.zoomOnClick = bool(a("zoom-on-click"), true);
       if (a("restrict") !== null) o.restrict = bool(a("restrict"), false);
       if (a("states")) o.states = a("states")!.split(",").map((s) => s.trim()).filter(Boolean);
-      if (a("pincodes-url")) o.pincodes = { ...(o.pincodes ?? {}), baseUrl: a("pincodes-url")! };
-      if (a("background")) o.theme = { extends: typeof o.theme === "string" ? o.theme : undefined, ...(typeof o.theme === "object" ? o.theme : {}), background: a("background")! } as never;
+      if (a("pincodes") !== null) o.pincodes = bool(a("pincodes"), true);
+      if (a("pincodes-url")) o.pincodes = { ...(typeof o.pincodes === "object" ? o.pincodes : {}), baseUrl: a("pincodes-url")! };
+      if (a("borders-districts") !== null || a("borders-pincodes") !== null) o.borders = { ...(o.borders ?? {}), ...(a("borders-districts") !== null ? { districts: bool(a("borders-districts"), true) } : {}), ...(a("borders-pincodes") !== null ? { pincodes: bool(a("borders-pincodes"), true) } : {}) };
+      if (a("picker") !== null) o.picker = bool(a("picker"), false);
+      if (a("interactive") !== null) o.interactive = bool(a("interactive"), true);
+      if (a("background")) o.theme = { extends: typeof o.theme === "string" ? o.theme : undefined, ...(typeof o.theme === "object" ? o.theme : {}), background: a("background")! };
       if (this._data) o.data = this._data;
       const inst = createIndiaMap({ ...o, container: this, ...(a("tiles") ? { tiles: a("tiles")! } : {}) });
       this.inst = inst;

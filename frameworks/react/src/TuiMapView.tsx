@@ -12,11 +12,16 @@ export function useTuiMap(): MapController {
 }
 
 export interface TuiMapViewProps {
+  /** Where the map is, as [latitude, longitude]. Changing it moves the map. */
   center: LatLng;
+  /** Zoom level. Changing it zooms the map. */
   zoom: number;
+  /** Lowest zoom (read when the map is created). */
   minZoom?: number;
+  /** Highest zoom (read when the map is created). */
   maxZoom?: number;
   theme?: "light" | "dark" | "custom";
+  /** Show the tile credit line (read when the map is created; default true). */
   attributionControl?: boolean;
   /** Show the scale bar (default true). Read when the map is created. */
   scaleControl?: boolean;
@@ -26,14 +31,21 @@ export interface TuiMapViewProps {
   gestureHandling?: "greedy" | "cooperative";
   /** Preset name or config, added when the map is created */
   tiles?: string | TileProviderConfig;
+  /** CSS class of the map box (it fills its parent). */
   className?: string;
+  /** Inline style of the map box (it fills its parent). */
   style?: CSSProperties;
   /** Receives the controller once the map exists */
   onReady?: (controller: MapController) => void;
+  /** Called when the map is clicked. */
   onClick?: (event: MapEventMap["map:click"]) => void;
+  /** Called while the map moves. */
   onMove?: (event: MapEventMap["map:move"]) => void;
+  /** Called on a double click. */
   onDoubleClick?: (event: MapEventMap["map:dblclick"]) => void;
+  /** Called on a right click; call `preventDefault()` to suppress the built-in menu. */
   onContextMenu?: (event: MapEventMap["map:contextmenu"]) => void;
+  /** `<TuiTileLayer>`, `<TuiMarker>`, `<TuiIndiaLayer>` and your own components that use `useTuiMap()`. */
   children?: ReactNode;
 }
 
@@ -44,7 +56,8 @@ export function TuiMapView(props: TuiMapViewProps) {
   const host = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<TantuMap | null>(null);
   const handlers = useRef(props);
-  handlers.current = props;
+  // Keep the newest handlers for the map events (set after each render, before the effects below run)
+  useEffect(() => { handlers.current = props; });
 
   // Created once per mount. Strict Mode runs this twice: the first map is destroyed by its cleanup.
   useEffect(() => {
@@ -83,6 +96,7 @@ export function TuiMapView(props: TuiMapViewProps) {
 }
 
 export interface TuiTileLayerProps {
+  /** A preset name ("osm", "topo", "satellite") or a TileProviderConfig. */
   provider: string | TileProviderConfig;
 }
 
@@ -104,10 +118,15 @@ export function TuiTileLayer({ provider }: TuiTileLayerProps) {
 const PopupContext = createContext<{ element: HTMLElement; register: () => void } | null>(null);
 
 export interface TuiMarkerProps {
+  /** Unique id of the marker. */
   id: string;
+  /** Where it is, as [latitude, longitude]. Changing it moves the marker. */
   position: LatLng;
+  /** Marker properties: icon, label, tooltip, draggable, opacity, zIndex, animation, className. */
   properties?: Record<string, unknown>;
+  /** Called when the marker is clicked. */
   onClick?: () => void;
+  /** A `<TuiPopup>` with the popup content. */
   children?: ReactNode;
 }
 
@@ -117,7 +136,7 @@ export function TuiMarker({ id, position, properties, onClick, children }: TuiMa
   const [element] = useState(() => document.createElement("div"));
   const [hasPopup, setHasPopup] = useState(false);
   const onClickRef = useRef(onClick);
-  onClickRef.current = onClick;
+  useEffect(() => { onClickRef.current = onClick; });
   const initial = useRef({ position, properties });
 
   useEffect(() => {

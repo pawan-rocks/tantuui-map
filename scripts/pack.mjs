@@ -10,16 +10,22 @@ const pkg = "build/packages/tantuui-maps";
 rmSync("build/packages", { recursive: true, force: true });
 mkdirSync(pkg, { recursive: true });
 cpSync("dist", join(pkg, "dist"), { recursive: true });
-for (const f of ["README.md", "LICENSE"]) if (existsSync(f)) cpSync(f, join(pkg, f));
+// The package page on npm shows README.npm.md (install and use); the repository README (setup and development) stays in the repo
+if (existsSync("README.npm.md")) cpSync("README.npm.md", join(pkg, "README.md"));
+else if (existsSync("README.md")) cpSync("README.md", join(pkg, "README.md"));
+if (existsSync("LICENSE")) cpSync("LICENSE", join(pkg, "LICENSE"));
+const repo = process.env.GITHUB_REPOSITORY;   // set by GitHub Actions: npm provenance needs the repository field to match
 const sub = (n) => ({ types: `./dist/${n}.d.ts`, import: `./dist/${n}.js` });
 writeFileSync(join(pkg, "package.json"), JSON.stringify({
   name: "@tantuui/maps", version: root.version, type: "module", description: root.description, license: root.license,
-  author: root.author, keywords: root.keywords, publishConfig: { access: "public" },
+  author: root.author, keywords: root.keywords, publishConfig: { access: "public", provenance: true },
+  ...(repo ? { repository: { type: "git", url: `git+https://github.com/${repo}.git` }, homepage: `https://github.com/${repo}#readme`, bugs: { url: `https://github.com/${repo}/issues` } } : {}),
+  engines: { node: ">=18" },
   sideEffects: ["**/*.css"],
   main: "./dist/index.js", module: "./dist/index.js", types: "./dist/index.d.ts",
   exports: {
     ".": sub("index"), "./core": sub("core"), "./draw": sub("draw/index"), "./tracking": sub("tracking/index"), "./layers": sub("layers/index"), "./geo": sub("geo/index"), "./geo/ops": sub("geo/ops"), "./controls": sub("controls/index"), "./services": sub("services/index"), "./india": sub("india/index"), "./react": sub("react/index"), "./vue": sub("vue/index"), "./angular": sub("angular/index"),
-    "./maps.css": "./dist/maps.css", "./india-pincodes/*": "./dist/india-pincodes/*",
+    "./maps.css": "./dist/maps.css",
   },
   files: ["dist", "README.md", "LICENSE"],
   dependencies: root.dependencies, peerDependencies: root.peerDependencies, peerDependenciesMeta: root.peerDependenciesMeta,

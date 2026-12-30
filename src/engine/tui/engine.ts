@@ -42,6 +42,9 @@ export class TuiMapEngine implements MapEngineAdapter {
   private tilePane!: HTMLElement;
   private svg!: SVGSVGElement;
   private vectorRoot!: SVGGElement;
+  /** Features with properties.pane = "base" (the India regions) are drawn here, under names and under every other shape */
+  private baseRoot!: SVGGElement;
+  private svgBase!: SVGSVGElement;
   private markerPane!: HTMLElement;
   private popupPane!: HTMLElement;
   private attribution: HTMLElement | null = null;
@@ -120,15 +123,21 @@ export class TuiMapEngine implements MapEngineAdapter {
     this.tilePane = div("tui-tile-pane");
     this.svg = document.createElementNS(SVG_NS, "svg");
     this.svg.setAttribute("class", "tui-vector-pane");
-    this.svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:1";
+    this.svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:3";
     this.vectorRoot = document.createElementNS(SVG_NS, "g");
     this.svg.append(this.vectorRoot);
+    // Stacking: tiles 0, base shapes 1, names and other overlays 2, shapes 3, markers 3 (after the shapes), point layers 3 (later still)
+    this.svgBase = document.createElementNS(SVG_NS, "svg");
+    this.svgBase.setAttribute("class", "tui-vector-pane tui-vector-pane--base");
+    this.svgBase.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:1";
+    this.baseRoot = document.createElementNS(SVG_NS, "g");
+    this.svgBase.append(this.baseRoot);
     this.markerPane = div("tui-marker-pane");
     this.popupPane = div("tui-popup-pane");
     this.tilePane.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;z-index:0";
-    this.markerPane.style.cssText = "position:absolute;left:0;top:0;z-index:2";
+    this.markerPane.style.cssText = "position:absolute;left:0;top:0;z-index:3";
     this.popupPane.style.cssText = "position:absolute;left:0;top:0;z-index:15";
-    container.append(this.tilePane, this.svg, this.markerPane, this.popupPane, this.buildControls());
+    container.append(this.tilePane, this.svgBase, this.svg, this.markerPane, this.popupPane, this.buildControls());
     if (options.attributionControl !== false) {
       this.attribution = div("tui-attribution");
       container.append(this.attribution);
@@ -397,8 +406,11 @@ export class TuiMapEngine implements MapEngineAdapter {
     const n = 2 ** z;
     const subs = config.subdomains?.length ? config.subdomains : ["a"];
     const retina = (globalThis.devicePixelRatio ?? 1) > 1 ? "@2x" : "";
-    return config.url.replace("{s}", subs[Math.abs(x + y) % subs.length]!).replace("{z}", String(z))
-      .replace("{x}", String(((x % n) + n) % n)).replace("{y}", String(y)).replace("{r}", retina);
+    const wx = ((x % n) + n) % n;
+    // Every placeholder works anywhere in the URL, any number of times: {z} {x} {y} {-y} (flipped, for TMS servers) {quadkey} (Bing style) {s} {r}
+    return config.url.replace(/\{s\}/g, subs[Math.abs(x + y) % subs.length]).replace(/\{z\}/g, String(z)).replace(/\{x\}/g, String(wx))
+      .replace(/\{-y\}/g, String(n - 1 - y)).replace(/\{y\}/g, String(y)).replace(/\{r\}/g, retina)
+      .replace(/\{quadkey\}/g, () => { let q = ""; for (let i = z; i > 0; i--) { const m = 1 << (i - 1); q += String((wx & m ? 1 : 0) + (y & m ? 2 : 0)); } return q; });
   }
 
   private level(layer: TileLayerState, z: number): Level {
@@ -418,7 +430,7 @@ export class TuiMapEngine implements MapEngineAdapter {
     if (!this.mounted || this.size.w === 0 || this.size.h === 0) return;
     for (const layer of this.tileLayers.values()) {
       if (!layer.visible) continue;
-      const zl = Math.max(0, Math.min(Math.round(this.z), layer.config.maxZoom ?? 22));
+      const zl = Math.max(layer.config.minZoom ?? 0, Math.min(Math.round(this.z), layer.config.maxZoom ?? 22));
       const level = this.level(layer, zl);
       const s = this.scale(zl), k = this.scale(this.z - zl), n = 2 ** zl;
       const halfW = this.size.w / 2 / k, halfH = this.size.h / 2 / k;
@@ -459,7 +471,7 @@ export class TuiMapEngine implements MapEngineAdapter {
 
   /** Once the tiles for the current zoom level have loaded, drop the older levels shown meanwhile */
   private pruneLevels(layer: TileLayerState) {
-    const zl = Math.max(0, Math.min(Math.round(this.z), layer.config.maxZoom ?? 22));
+    const zl = Math.max(layer.config.minZoom ?? 0, Math.min(Math.round(this.z), layer.config.maxZoom ?? 22));
     const current = layer.levels.get(zl);
     if (!current || current.pending > 0) return;
     for (const [z, level] of layer.levels) if (z !== zl) { level.el.remove(); layer.levels.delete(z); }
@@ -485,7 +497,7 @@ export class TuiMapEngine implements MapEngineAdapter {
     const marker = this.markers.get(f.id);
     // A marker whose look or behavior changed is rebuilt; a plain move just repositions it
     if (marker && f.geometry.type === "Point" && f.visible !== false && marker.sig === this.markerSig(f)) {
-      marker.latlng = [f.geometry.coordinates[1]!, f.geometry.coordinates[0]!];
+      marker.latlng = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
       marker.w0 = project(marker.latlng, 0);
       this.placeMarker(f.id);
       this.decorateMarker(marker.el, f);
@@ -519,7 +531,7 @@ export class TuiMapEngine implements MapEngineAdapter {
 
   /** Hover, tooltip and context-menu wiring shared by markers and vector shapes */
   private wireFeatureEvents(el: Element, f: MapFeature, anchor?: () => ScreenPoint) {
-    const tip = typeof f.properties["tooltip"] === "string" ? (f.properties["tooltip"] as string) : "";
+    const tip = typeof f.properties["tooltip"] === "string" ? (f.properties["tooltip"]) : "";
     const at = (e: MouseEvent) => (anchor ? anchor() : this.local(e));
     el.addEventListener("pointerenter", (e) => {
       if (this.hoverId !== f.id) { this.hoverId = f.id; this.events.featureHover(f.id); }
@@ -547,15 +559,15 @@ export class TuiMapEngine implements MapEngineAdapter {
   private buildMarker(f: MapFeature, interactive: boolean): HTMLElement {
     const el = div("tui-marker");
     const p = f.properties, icon = p["icon"] as { url?: unknown; emoji?: unknown; text?: unknown; color?: unknown; size?: unknown; anchor?: unknown } | undefined;
-    const label = typeof p["label"] === "string" ? (p["label"] as string) : "";
+    const label = typeof p["label"] === "string" ? (p["label"]) : "";
     const size = typeof icon?.size === "number" && icon.size > 4 && icon.size < 256 ? icon.size : 32;
     const color = typeof icon?.color === "string" && SAFE_CSS.test(icon.color) ? icon.color : null;
     if (icon && typeof icon.url === "string" && ICON_URL.test(icon.url)) {
       // Custom image. The anchor is the point of the image that sits on the location (default: bottom center).
       const img = document.createElement("img");
       img.className = "tui-icon-img"; img.alt = ""; img.draggable = false; img.src = icon.url;
-      const a = Array.isArray(icon.anchor) && icon.anchor.length === 2 && icon.anchor.every((n) => typeof n === "number") ? (icon.anchor as number[]) : [0.5, 1];
-      img.style.cssText = `width:${size}px;height:${size}px;margin-left:${-a[0]! * size}px;margin-top:${-a[1]! * size}px`;
+      const a = Array.isArray(icon.anchor) && icon.anchor.length === 2 && icon.anchor.every((n) => typeof n === "number") ? (icon.anchor) : [0.5, 1];
+      img.style.cssText = `width:${size}px;height:${size}px;margin-left:${-a[0] * size}px;margin-top:${-a[1] * size}px`;
       el.append(img);
     } else if (icon && (typeof icon.emoji === "string" || typeof icon.text === "string")) {
       const badge = div("tui-icon-badge");
@@ -568,9 +580,9 @@ export class TuiMapEngine implements MapEngineAdapter {
       if (label) { const l = div("tui-pin-label"); l.textContent = label.slice(0, 3); pin.append(l); }
       el.append(pin);
     }
-    const opacity = typeof p["opacity"] === "number" ? Math.max(0, Math.min(1, p["opacity"] as number)) : null;
+    const opacity = typeof p["opacity"] === "number" ? Math.max(0, Math.min(1, p["opacity"])) : null;
     if (opacity !== null) el.style.opacity = String(opacity);
-    if (typeof p["zIndex"] === "number") el.style.zIndex = String(Math.round(p["zIndex"] as number));
+    if (typeof p["zIndex"] === "number") el.style.zIndex = String(Math.round(p["zIndex"]));
     if (p["animation"] === "bounce") el.classList.add("tui-marker--bounce");
     if (p["animation"] === "drop") el.classList.add("tui-marker--drop");
     const anchorPt = () => { const m = this.markers.get(f.id); const q = m ? this.toScreen(m.w0) : { x: 0, y: 0 }; return { x: q.x, y: q.y - 18 }; };
@@ -630,7 +642,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       const el = this.buildMarker(f, interactive);
       this.decorateMarker(el, f);
       this.markerPane.append(el);
-      const latlng: LatLng = [f.geometry.coordinates[1]!, f.geometry.coordinates[0]!];
+      const latlng: LatLng = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
       this.markers.set(f.id, { el, latlng, w0: project(latlng, 0), sig: this.markerSig(f) });
       this.placeMarker(f.id);
       return;
@@ -653,7 +665,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       });
       this.wireFeatureEvents(g, f);
     }
-    this.vectorRoot.append(g);
+    (f.properties["pane"] === "base" ? this.baseRoot : this.vectorRoot).append(g);
     this.vectors.set(f.id, g);
   }
 
@@ -688,15 +700,17 @@ export class TuiMapEngine implements MapEngineAdapter {
   /** Place the vector layer: screen = (path - origin) * k + t, so the view center lands in the middle of the map */
   private applyVectorTransform() {
     const { w, h } = this.size, kv = this.scale(this.z - this.vz), sv = this.scale(this.vz);
-    this.vectorRoot.setAttribute("transform", `translate(${w / 2 - (this.c.x * sv - this.vorigin.x) * kv} ${h / 2 - (this.c.y * sv - this.vorigin.y) * kv}) scale(${kv})`);
+    const t = `translate(${w / 2 - (this.c.x * sv - this.vorigin.x) * kv} ${h / 2 - (this.c.y * sv - this.vorigin.y) * kv}) scale(${kv})`;
+    this.vectorRoot.setAttribute("transform", t);
+    this.baseRoot.setAttribute("transform", t);
   }
 
   private appendGeometry(geom: Geometry, into: SVGElement, f: MapFeature) {
     // properties.geodesic: draw each edge as a great circle (it bends on a flat map), as Google's geodesic polylines do
     const geodesic = f.properties["geodesic"] === true;
     const ring = (coords: number[][], close: boolean) => {
-      let ll: LatLng[] = coords.map((c) => [c[1]!, c[0]!]);
-      if (geodesic) ll = geodesicPath(close ? [...ll, ll[0]!] : ll, 50_000);
+      let ll: LatLng[] = coords.map((c) => [c[1], c[0]]);
+      if (geodesic) ll = geodesicPath(close ? [...ll, ll[0]] : ll, 50_000);
       const d = ll.map((q, i) => { const p = this.vpx(q); return `${i ? "L" : "M"}${p.x.toFixed(2)} ${p.y.toFixed(2)}`; }).join("");
       return close ? `${d}Z` : d;
     };
@@ -716,7 +730,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       case "MultiPolygon": path(geom.coordinates.flatMap((poly) => poly.map((r) => ring(r, true))).join(""), true); break;
       case "Point": case "MultiPoint": {
         for (const c of geom.type === "Point" ? [geom.coordinates] : geom.coordinates) {
-          const p = this.vpx([c[1]!, c[0]!]);
+          const p = this.vpx([c[1], c[0]]);
           const dot = document.createElementNS(SVG_NS, "circle");
           dot.setAttribute("cx", p.x.toFixed(2)); dot.setAttribute("cy", p.y.toFixed(2)); dot.setAttribute("r", String(5 / this.scale(this.z - this.vz)));
           dot.setAttribute("class", "tui-path tui-path-fill");
@@ -874,7 +888,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       }
       if (!drag || drag.id !== e.pointerId) return;
       if (!drag.moved) {
-        const s0 = drag.samples[0]!;
+        const s0 = drag.samples[0];
         if (Math.hypot(e.clientX - s0.x, e.clientY - s0.y) < DRAG_THRESHOLD) return;
         drag.moved = true;
         capture(e.pointerId);
@@ -892,7 +906,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       try { el.releasePointerCapture?.(e.pointerId); } catch { /* already released */ }
       if (pinch) {
         // One finger stays down: carry on as a drag from where it is
-        if (pointers.size >= 1) { const [id] = [...pointers.keys()]; drag = { id: id!, moved: true, samples: [] }; }
+        if (pointers.size >= 1) { const [id] = [...pointers.keys()]; drag = { id: id, moved: true, samples: [] }; }
         if (pointers.size < 2) pinch = null;
         if (pointers.size === 0) { el.classList.remove("tui-dragging"); setTimeout(() => { this.suppressClick = false; }, 0); this.renderNow(); this.finish(); }
         return;

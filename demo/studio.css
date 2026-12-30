@@ -23,7 +23,7 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .brand { display: flex; align-items: center; gap: 10px; } .brand b { display: block; line-height: 1.1; } .brand small { color: var(--muted); font-size: 11px; }
 .logo { width: 28px; height: 28px; border-radius: 9px; background: conic-gradient(from 200deg, #4f46e5, #06b6d4, #22c55e, #4f46e5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
 .link { color: var(--muted); font-size: 12px; text-decoration: none; padding: 4px 8px; border-radius: var(--r-sm); } .link:hover { background: var(--hover); color: var(--fg); }
-.tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: 4px 12px 0; padding: 3px; border-radius: var(--r-md); background: var(--hover); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 4px 12px 0; padding: 3px; border-radius: var(--r-md); background: var(--hover); }
 .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; position: relative; }
 .tabs button:hover { color: var(--fg); }
 .tabs button[aria-selected="true"] { background: var(--surface-solid); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -132,4 +132,23 @@ body.props .tabs button { padding: 9px 0; }
 .x-pop { display: grid; gap: 4px; min-width: 190px; } .x-pop > div { display: flex; justify-content: space-between; gap: 14px; font-size: 12.5px; } .x-pop span { opacity: .65; } .x-pop .btn { margin-top: 6px; }
 
 /* the India tab shows a clean chart: hide the drawing toolbar, the place search and the fleet */
-body.india-mode .tui-draw-toolbar, body.india-mode .tui-search, body.india-mode .tui-vehicle, body.india-mode .tui-track-vehicles, body.india-mode .tui-track-card, body.india-mode .tui-geofence { display: none !important; }
+
+
+/* the dock: map tools below the mode tabs, available in every mode */
+.dock { flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface-solid) 60%, transparent); max-height: 56%; }
+.dock[data-open="false"] { max-height: none; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; }
+.dock-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg); font-weight: 700; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; cursor: pointer; }
+.dock-toggle::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-135deg); transition: transform .2s; margin-top: 3px; }
+.dock[data-open="false"] .dock-toggle::before { transform: rotate(45deg); margin-top: -3px; }
+.dock-toggle:hover { background: var(--hover); }
+.dock-tabs { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-md); background: var(--hover); }
+.dock-tabs button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+.dock-tabs button svg { width: 14px; height: 14px; }
+.dock-tabs button[aria-selected="true"] { background: var(--surface-solid); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.dock-body { overflow: auto; padding: 4px 14px 14px; scrollbar-width: thin; }
+.dock[data-open="false"] .dock-body { display: none; }
+.dock-body section[data-panel] { display: flex; flex-direction: column; gap: 12px; } .dock-body section[hidden] { display: none; }
+
+/* the library's directions panel inside the sidebar takes the Studio colors */
+.dir-host { --tui-dir-accent: var(--accent); --tui-dir-border: var(--line); --tui-dir-text: var(--fg); --tui-dir-hover: var(--accent-soft); }

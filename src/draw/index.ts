@@ -6,3 +6,4 @@ export {
   type Shape, type ShapeKind, type Measurement, type Part, type PolygonParts, type ValidateOptions,
 } from "./model.js";
 export { booleanOp, unkink, type BooleanOp, type PolyRings, type PolygonSet } from "../geo/ops.js";
+export { geofencesFromShape, addGeofencesFromShape, type FenceSpec, type FenceShape, type GeofenceHost } from "./geofence.js";

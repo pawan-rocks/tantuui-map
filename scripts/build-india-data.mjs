@@ -1,22 +1,19 @@
 // Builds src/india/data.generated.ts: states, union territories, districts and disputed border areas of India.
-//   node scripts/build-india-data.mjs                 downloads the pinned sources (cached in .cache/india)
-//   INDIA_DISTRICTS=/path/districts.geojson node ...  uses a local copy
+//   node scripts/build-india-data.mjs                 downloads the pinned sources (cached in .cache/india, SHA-256 checked)
 // Source: github.com/datta07/INDIAN-SHAPEFILES (MIT; compiled from public Survey of India / LGD based boundaries). Names are repaired here
 // (the source stores some letters as ">", "|", "@", "#" and cuts others). A cleaner older set (udit-001/india-maps-data) fills names that are cut.
 // Borders are simplified with mapshaper (topology-aware: shared borders stay shared, no gaps open). States are merged from their districts.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import polygonClipping from "polygon-clipping";
 
-const COMMIT = "master";
-const SRC = `https://raw.githubusercontent.com/datta07/INDIAN-SHAPEFILES/${COMMIT}/INDIA/INDIA_DISTRICTS.geojson`;
-const OLD = "https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@e44e686/geojson/india.geojson";
+import { pinned } from "./lib/sources.mjs";
 const SIMPLIFY = process.env.INDIA_SIMPLIFY ?? "3%";
-const cache = ".cache/india"; mkdirSync(cache, { recursive: true });
-async function get(url, file) { if (!existsSync(file)) { console.log("downloading", url); writeFileSync(file, Buffer.from(await (await fetch(url)).arrayBuffer())); } return file; }
-const districtsFile = process.env.INDIA_DISTRICTS ?? await get(SRC, `${cache}/districts.geojson`);
-const oldFile = await get(OLD, `${cache}/old.geojson`);
-const simplified = `${cache}/districts.simplified.json`;
+// Downloads are pinned to an exact commit and checked against a SHA-256 (scripts/data-sources.json)
+const districtsFile = await pinned("districts");
+const oldFile = await pinned("names");
+mkdirSync(".cache/india", { recursive: true });
+const simplified = ".cache/india/districts.simplified.json";
 execFileSync(process.execPath, ["--max-old-space-size=8192", "node_modules/mapshaper/bin/mapshaper", districtsFile, "-simplify", "visvalingam", `percentage=${SIMPLIFY}`, "keep-shapes", "-o", simplified, "precision=0.0001", "format=geojson"], { stdio: "inherit" });
 const features = JSON.parse(readFileSync(simplified, "utf8")).features;
 const oldFeatures = JSON.parse(readFileSync(oldFile, "utf8")).features.filter((f) => f.properties.district);

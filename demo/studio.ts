@@ -1,10 +1,10 @@
 import "@tantuui/maps/maps.css";
 import "./studio.css";
 import { createMap, type LatLng, type MapFeature } from "@tantuui/maps";
-import { createDrawing, createDrawToolbar, measure, rectangleRing, shapeOf, type Drawing } from "@tantuui/maps/draw";
-import { TrackingLayer, TrackingService, TrackPlayback, WebSocketTransport, type TrackingPosition, type TransportState } from "@tantuui/maps/tracking";
+import { addGeofencesFromShape, createDrawing, createDrawToolbar, measure, shapeOf, type Drawing } from "@tantuui/maps/draw";
+import { FleetSimulator, MockFleetServer, TrackingLayer, TrackingService, TrackPlayback, WebSocketTransport, type TransportState } from "@tantuui/maps/tracking";
 import { createPointLayer, type PointDatum, type PointLayer } from "@tantuui/maps/layers";
-import { bearing, destination, distance } from "@tantuui/maps/geo";
+import { gaussianPoints } from "@tantuui/maps/geo";
 import { CHECKS, runCheck, type Result } from "./checks";
 import { mountTools } from "./tools";
 import { mountIndia } from "./india";
@@ -19,13 +19,6 @@ const map = createMap({ container: mapEl, center: DELHI, zoom: 11, tiles: "osm",
 const readout = $("#readout");
 map.events.on("map:viewchange", ({ center, zoom }) => { readout.textContent = `${center[0].toFixed(4)}, ${center[1].toFixed(4)}  \u00b7  z${zoom.toFixed(2)}`; });
 const flyTo = (ll: LatLng, zoom = 14) => map.view.setView(ll, zoom, { animate: true });
-const fitTo = (pts: LatLng[]) => {
-  if (pts.length === 1) return flyTo(pts[0]!, 16);
-  const lat = pts.map((p) => p[0]), lng = pts.map((p) => p[1]);
-  map.view.fitBounds([Math.min(...lat), Math.min(...lng), Math.max(...lat), Math.max(...lng)], { animate: true, padding: 110 });
-};
-const coordsOf = (f: MapFeature): LatLng[] => { const out: LatLng[] = []; const w = (c: unknown): void => { if (Array.isArray(c) && typeof c[0] === "number") out.push([c[1] as number, c[0] as number]); else if (Array.isArray(c)) c.forEach(w); }; w((f.geometry as { coordinates?: unknown }).coordinates); return out; };
-
 const themeBtn = $("#theme");
 function setTheme(t: "light" | "dark") {
   document.body.dataset.theme = t; mapEl.dataset.theme = t;
@@ -48,7 +41,7 @@ collapse.onclick = () => {
 
 // ================================================================ tabs
 interface Tab { id: string; label: string; icon: string; el: HTMLElement; badge?: HTMLElement }
-const tabs: Tab[] = ["draw:Draw:draw", "fleet:Fleet:fleet", "data:Big data:data", "tools:Tools:compass", "india:India:map", "checks:Checks:checks"].map((s) => {
+const tabs: Tab[] = ["draw:Draw:draw", "fleet:Fleet:fleet", "data:Big data:data", "checks:Checks:checks"].map((s) => {
   const [id, label, ic] = s.split(":") as [string, string, string];
   return { id, label, icon: ic, el: h("section", { hidden: id !== "draw" }) };
 });
@@ -59,17 +52,30 @@ for (const t of tabs) {
   const b = h("button", { type: "button", role: "tab", "aria-selected": String(t.id === "draw"), onclick: () => showTab(t.id) }, icon(t.icon), t.label, t.badge);
   b.dataset.tab = t.id; tabBar.append(b); body.append(t.el);
 }
-const tabHooks: Record<string, () => void> = {}, tabLeave: Record<string, () => void> = {};
-let currentTab = "draw";
+const tabHooks: Record<string, () => void> = {};
 function showTab(id: string) {
-  if (id !== currentTab) tabLeave[currentTab]?.();
-  currentTab = id;
+  if (id === "tools" || id === "india") return openDock(id);
   for (const t of tabs) t.el.hidden = t.id !== id;
   tabBar.querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === id)));
   tabHooks[id]?.();
 }
 const T = (id: string) => tabs.find((t) => t.id === id)!;
-
+// ---- the dock: map tools that work in every mode (they are not a tab, so any mode can be combined with them)
+const dock = $("#dock"), dockTabs = $("#dock-tabs"), dockBody = $("#dock-body"), dockToggle = $("#dock-toggle");
+const panes: Record<string, HTMLElement> = {};
+for (const [id, label, ic] of [["tools", "Tools", "compass"], ["india", "India chart", "map"]] as const) {
+  panes[id] = h("section", { hidden: true }); panes[id].dataset.panel = id; dockBody.append(panes[id]);
+  const b = h("button", { type: "button", role: "tab", "aria-selected": "false", onclick: () => openDock(id) }, icon(ic), label); b.dataset.tab = id; dockTabs.append(b);
+}
+const P = (id: string) => panes[id]!;
+let dockPane = "tools";
+function openDock(id: string, open = true) {
+  dockPane = id;
+  dock.dataset.open = String(open); dockToggle.setAttribute("aria-expanded", String(open));
+  for (const [k, el] of Object.entries(panes)) el.hidden = k !== id;
+  dockTabs.querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-selected", String(open && b.dataset.tab === id)));
+}
+dockToggle.onclick = () => openDock(dockPane, dock.dataset.open !== "true");
 // ================================================================ shared tracking service (used by Draw -> geofence and by Fleet)
 const service = new TrackingService({ staleAfterMs: 15000, historyLimit: 600 });
 const trackLayer = new TrackingLayer(map, service, { animationMs: 1000, trailLength: 35 });
@@ -79,15 +85,11 @@ let addGeofenceFromShape: (name: string, f: MapFeature) => void = () => {};
 let drawing: Drawing;
 {
   const root = T("draw").el;
-  drawing = createDrawing(map);
+  drawing = createDrawing(map, { popups: true });
   createDrawToolbar(map, drawing);
-  const names = new Map<string, string>(), counters: Record<string, number> = {};
-  const KINDS: Record<string, string> = { point: "Marker", multipoint: "Markers", line: "Line", multiline: "Lines", polygon: "Polygon", multipolygon: "Multi-polygon", rectangle: "Rectangle", circle: "Circle" };
   const PALETTE = ["#4f46e5", "#0ea5e9", "#16a34a", "#f59e0b", "#ef4444", "#a855f7"];
-  const nameOf = (f: MapFeature) => { let n = names.get(f.id); if (!n) { const k = String(f.properties["kind"] ?? "shape"); n = `${KINDS[k] ?? "Shape"} ${(counters[k] = (counters[k] ?? 0) + 1)}`; names.set(f.id, n); } return n; };
+  const nameOf = (f: MapFeature) => drawing.nameOf(f.id);
   const styleOf = (f: MapFeature) => (f.properties["style"] ?? {}) as { stroke?: string; fillOpacity?: number };
-  const popupFor = (f: MapFeature) => { const s = shapeOf(f); if (s) map.features.setPopup(f.id, `${nameOf(f)}: ${measure(s).label}`); };
-
   const list = h("ul", { class: "list" });
   const count = h("span");
   const inspector = h("div", { class: "card", hidden: true });
@@ -96,7 +98,7 @@ let drawing: Drawing;
     inspector.hidden = !f || !s;
     if (!f || !s) return;
     const name = h("input", { class: "tui-input", type: "text", value: nameOf(f), "aria-label": "Shape name" });
-    name.onchange = () => { names.set(f.id, name.value.trim() || nameOf(f)); popupFor(f); renderList(); };
+    name.onchange = () => { drawing.rename(f.id, name.value); renderList(); };
     const colors = h("div", { class: "colors" }, ...PALETTE.map((c) => { const b = h("button", { type: "button", "aria-label": `Color ${c}`, style: `background:${c}`, "aria-pressed": String(styleOf(f).stroke === c), onclick: () => drawing.setStyle(f.id, { stroke: c, fill: c }) }); return b; }));
     const op = h("input", { type: "range", min: "0", max: "0.8", step: "0.05", value: String(styleOf(f).fillOpacity ?? 0.2), "aria-label": "Fill opacity" });
     op.onchange = () => drawing.setStyle(f.id, { fillOpacity: Number(op.value) });
@@ -106,7 +108,7 @@ let drawing: Drawing;
       name,
       s.kind === "point" || s.kind === "multipoint" ? null : colors,
       closed ? row(h("span", { class: "note", textContent: "Fill" }), op) : null,
-      row(btn("Zoom to", () => fitTo(coordsOf(f)), { icon: "locate", cls: "sm" }),
+      row(btn("Zoom to", () => drawing.fit(f.id, { padding: 110 }), { icon: "locate", cls: "sm" }),
         closed ? btn("Use as geofence", () => addGeofenceFromShape(nameOf(f), f), { icon: "shield", cls: "sm" }) : null,
         btn("Delete", () => drawing.delete(f.id), { icon: "trash", cls: "sm danger" })),
     ].filter(Boolean) as Node[]));
@@ -127,25 +129,13 @@ let drawing: Drawing;
     }
   }
   const refresh = () => { renderList(); renderInspector(); };
-  drawing.on("geometry:create", ({ feature }) => { popupFor(feature); refresh(); });
-  drawing.on("geometry:change", ({ after }) => { popupFor(after); refresh(); });
-  for (const ev of ["geometry:delete", "select", "history"] as const) drawing.on(ev, refresh);
+  for (const ev of ["geometry:create", "geometry:change", "geometry:delete", "select", "history"] as const) drawing.on(ev, refresh);
   drawing.on("invalid", (e) => toast(e.message, "bad"));
   drawing.on("warning", (e) => toast(`${e.messages[0]} Use \u201cFix crossings\u201d in the toolbar.`));
 
-  const download = () => {
-    const blob = new Blob([JSON.stringify(drawing.exportGeoJSON(), null, 2)], { type: "application/geo+json" });
-    const a = h("a", { href: URL.createObjectURL(blob), download: "tantuui-shapes.geojson" }); a.click(); URL.revokeObjectURL(a.href);
-  };
-  const file = h("input", { type: "file", accept: ".geojson,.json,application/geo+json", hidden: true });
-  file.onchange = async () => {
-    const f = file.files?.[0]; file.value = "";
-    if (!f) return;
-    try {
-      const r = drawing.importGeoJSON(JSON.parse(await f.text()));
-      toast(`Imported ${r.added.length} shape${r.added.length === 1 ? "" : "s"}${r.skipped.length ? `, skipped ${r.skipped.length} (${r.skipped[0]!.reason})` : ""}`, r.added.length ? "ok" : "bad");
-      if (r.added.length) fitTo(r.added.flatMap((id) => coordsOf(map.features.get(id)!)));
-    } catch { toast("That file is not valid JSON.", "bad"); }
+  const importFile = async () => {
+    const r = await drawing.pickFile();
+    if (r) toast(`Imported ${r.added.length} shape${r.added.length === 1 ? "" : "s"}${r.skipped.length ? `, skipped ${r.skipped.length} (${r.skipped[0]!.reason})` : ""}`, r.added.length ? "ok" : "bad");
   };
   const sample = () => {
     const r = drawing.importGeoJSON({ type: "FeatureCollection", features: [
@@ -154,7 +144,7 @@ let drawing: Drawing;
       { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[77.05, 28.62], [77.12, 28.55], [77.05, 28.55], [77.12, 28.62], [77.05, 28.62]]] } },
       { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: [[[77.10, 28.51], [77.16, 28.53], [77.22, 28.52]], [[77.24, 28.52], [77.30, 28.54]]] } },
     ] });
-    for (const id of r.added) { const f = map.features.get(id)!; popupFor(f); }
+    void r;
     toast("Added a polygon with a hole, a multi-polygon, a crossing polygon and a multi-line. Select one and try \u201cAdd hole\u201d, \u201cFix crossings\u201d or Shift+click two areas to merge.");
   };
   root.append(
@@ -164,8 +154,8 @@ let drawing: Drawing;
     card("Rules", sw("Allow polygons that cross themselves", Object.assign(h("input", { type: "checkbox", checked: true }), { onchange(this: HTMLInputElement) { drawing.setSelfIntersection(this.checked ? "allow" : "reject"); } })),
       note("Crossing polygons are kept with a warning \u201cFix crossings\u201d splits one into valid parts. Switch this off to refuse them.")),
     themingCard(),
-    card("GeoJSON", row(btn("Export", download, { icon: "download", cls: "primary" }), btn("Import", () => file.click(), { icon: "upload" }),
-      btn("Copy", async () => { await navigator.clipboard?.writeText(JSON.stringify(drawing.exportGeoJSON())).then(() => toast("Copied GeoJSON", "ok"), () => toast("Clipboard is blocked here", "bad")); }, { icon: "copy" })), file),
+    card("GeoJSON", row(btn("Export", () => drawing.download(), { icon: "download", cls: "primary" }), btn("Import", () => void importFile(), { icon: "upload" }),
+      btn("Copy", async () => { await navigator.clipboard?.writeText(JSON.stringify(drawing.exportGeoJSON())).then(() => toast("Copied GeoJSON", "ok"), () => toast("Clipboard is blocked here", "bad")); }, { icon: "copy" }))),
   );
   /** Everything below is plain CSS custom properties set on the map element: the same names an app would put in its own stylesheet */
   function themingCard() {
@@ -192,26 +182,14 @@ let drawing: Drawing;
   drawing.create({ kind: "circle", center: DELHI, radius: 2500 });
   drawing.select(null);
   refresh();
-  const circleId = drawing.list()[0]!; nameOf(map.features.get(circleId)!); popupFor(map.features.get(circleId)!);
 
   addGeofenceFromShape = (name, f) => {
-    const s = shapeOf(f);
-    if (!s) return;
-    const opts = { hysteresis: 30, confirm: 2 };
-    const fences: { id: string; shape: Parameters<typeof service.addGeofence>[0]["shape"] }[] = [];
-    if (s.kind === "circle") fences.push({ id: name, shape: { type: "circle", center: s.center, radius: s.radius } });
-    else if (s.kind === "rectangle") fences.push({ id: name, shape: { type: "polygon", ring: rectangleRing(s.a, s.b) } });
-    else if (s.kind === "polygon") fences.push({ id: name, shape: { type: "polygon", ring: s.ring, holes: s.holes } });
-    else if (s.kind === "multipolygon") s.polygons.forEach((p, i) => fences.push({ id: `${name} (part ${i + 1})`, shape: { type: "polygon", ring: p.ring, holes: p.holes } }));
-    else return;
-    const taken = fences.find((x) => service.listGeofences().some((g) => g.id === x.id));
-    if (taken) return toast(`"${taken.id}" is already a geofence`, "bad");
-    for (const x of fences) service.addGeofence({ ...x, ...opts });
-    toast(`"${name}" is now ${fences.length > 1 ? `${fences.length} geofences (one per part)` : "a geofence"}${s.kind === "polygon" && s.holes?.length ? ", holes included" : ""}. See the Fleet tab.`, "ok");
+    const r = addGeofencesFromShape(service, name, f);
+    if (r.reason) return toast(r.reason, "bad");
+    toast(`"${name}" is now ${r.added.length > 1 ? `${r.added.length} geofences (one per part)` : "a geofence"}. See the Fleet tab.`, "ok");
     renderFences();
   };
 }
-
 // ================================================================ Fleet
 let renderFences: () => void = () => {};
 let fleetControl: { toggle(): void; running(): boolean };
@@ -228,34 +206,10 @@ let fleetControl: { toggle(): void; running(): boolean };
   service.on("online", (e) => log("in", `${e.id} is back online`));
   setInterval(() => { rate = received; received = 0; }, 1000);
 
-  // ---- simulated vehicles
-  interface Sim { id: string; at: LatLng; heading: number; speed: number; mute: number }
-  let sims: Sim[] = [], tick = 0;
-  const spawn = (n: number) => { sims = Array.from({ length: n }, (_, i) => ({ id: `TRK-${String(i + 1).padStart(2, "0")}`, at: destination(DELHI, Math.random() * 360, Math.random() * 6000), heading: Math.random() * 360, speed: 6 + Math.random() * 10, mute: 0 })); };
-  const step = (s: Sim, dt: number) => {
-    const far = distance(s.at, DELHI) > 8000;
-    s.heading = ((far ? bearing(s.at, DELHI) : s.heading) + (Math.random() - 0.5) * 24 + 360) % 360;
-    s.at = destination(s.at, s.heading, s.speed * dt);
-  };
-  const msg = (s: Sim, t: number): TrackingPosition => ({ id: s.id, latitude: s.at[0], longitude: s.at[1], heading: s.heading, speed: s.speed, timestamp: t });
-  const warmUp = () => { const now = Date.now(); for (let k = 150; k > 0; k--) for (const s of sims) { step(s, 1); service.ingest(msg(s, now - k * 1000)); } };
-
-  // ---- a pretend server: sockets receive what the simulator "publishes"; dropping or failing it exercises reconnects
-  const server = {
-    sockets: new Set<MockSocket>(), failNext: 0,
-    send(batch: TrackingPosition[]) { const data = JSON.stringify(batch); for (const s of this.sockets) s.onmessage?.({ data }); },
-    drop() { for (const s of [...this.sockets]) { this.sockets.delete(s); s.onclose?.(); } },
-  };
-  class MockSocket {
-    onopen: (() => void) | null = null; onclose: (() => void) | null = null; onerror: (() => void) | null = null; onmessage: ((e: { data: string }) => void) | null = null;
-    constructor(public url: string) {
-      setTimeout(() => {
-        if (server.failNext > 0) { server.failNext--; this.onerror?.(); this.onclose?.(); }
-        else { server.sockets.add(this); this.onopen?.(); }
-      }, 350);
-    }
-    close() { server.sockets.delete(this); }
-  }
+  // ---- simulated vehicles and a pretend server: both are library classes (FleetSimulator, MockFleetServer)
+  const sim = new FleetSimulator({ center: DELHI, count: 12, dropouts: true, lateMessages: true });
+  const server = new MockFleetServer();
+  const warmUp = () => service.ingestMany(sim.history(150));
   let source: "sim" | "ws" = "sim";
   let transport: WebSocketTransport | null = null;
   const statusDot = h("span", { class: "dot" }), statusText = h("span");
@@ -263,11 +217,11 @@ let fleetControl: { toggle(): void; running(): boolean };
   const setStatus = (state: string, text: string) => { statusDot.className = `dot ${state}`; statusText.textContent = text; };
   const wsButtons = h("div", { class: "row", hidden: true },
     btn("Drop connection", () => server.drop(), { icon: "wifi", cls: "sm" }),
-    btn("Simulate outage", () => { server.failNext = 3; server.drop(); toast("Server down for the next 3 reconnect attempts"); }, { cls: "sm" }),
+    btn("Simulate outage", () => { server.fail(3); toast("Server down for the next 3 reconnect attempts"); }, { cls: "sm" }),
     btn("Reconnect", () => { transport?.close(); transport?.connect(); }, { cls: "sm primary" }));
   const connect = () => {
     transport?.close();
-    transport = new WebSocketTransport({ url: () => "wss://mock.tantuui.local/fleet?token=demo", WebSocket: MockSocket as never, backoff: { initial: 700, factor: 2, max: 5000, maxAttempts: 6, jitter: 0.2 } });
+    transport = new WebSocketTransport({ url: () => "wss://mock.tantuui.local/fleet?token=demo", WebSocket: server.WebSocket as never, backoff: { initial: 700, factor: 2, max: 5000, maxAttempts: 6, jitter: 0.2 } });
     transport.pipeTo(service);
     transport.on("state", ({ state, attempt, delayMs }: { state: TransportState; attempt: number; delayMs?: number }) => {
       setStatus(state, state === "retrying" ? `Reconnecting (attempt ${attempt}, in ${((delayMs ?? 0) / 1000).toFixed(1)} s)` : state === "failed" ? "Gave up. Use Reconnect." : state === "open" ? "Connected" : state === "connecting" ? "Connecting\u2026" : "Disconnected");
@@ -280,23 +234,14 @@ let fleetControl: { toggle(): void; running(): boolean };
     if (s === "ws") connect(); else { transport?.close(); transport = null; setStatus("open", "Direct from the simulator"); }
   };
 
-  let timer = 0;
   const run = () => {
     stop();
-    timer = window.setInterval(() => {
-      tick++;
-      const now = Date.now(), batch: TrackingPosition[] = [];
-      for (const s of sims) { step(s, 1); if (s.mute > 0) { s.mute--; continue; } batch.push(msg(s, now)); }
-      if (tick % 20 === 0) sims[Math.floor(Math.random() * sims.length)]!.mute = 25;
-      if (tick % 12 === 0 && sims[0]) batch.push(msg(sims[0], now - 60000)); // a late message that must be rejected
-      if (source === "ws") server.send(batch); else service.ingestMany(batch);
-      renderStats();
-    }, 1000);
+    sim.start((batch) => { if (source === "ws") server.send(batch); else service.ingestMany(batch); renderStats(); });
     startBtn.replaceChildren(icon("pause"), h("span", { textContent: "Pause" }));
   };
-  const stop = () => { clearInterval(timer); timer = 0; startBtn.replaceChildren(icon("play"), h("span", { textContent: "Start" })); };
-  const startBtn = btn("Start", () => (timer ? stop() : run()), { cls: "primary", icon: "play" });
-  fleetControl = { toggle: () => (timer ? stop() : run()), running: () => !!timer };
+  const stop = () => { sim.stop(); startBtn.replaceChildren(icon("play"), h("span", { textContent: "Start" })); };
+  const startBtn = btn("Start", () => (sim.running ? stop() : run()), { cls: "primary", icon: "play" });
+  fleetControl = { toggle: () => (sim.running ? stop() : run()), running: () => sim.running };
 
   const st = { assets: h("b"), offline: h("b"), rejected: h("b"), rate: h("b") };
   const vehicles = h("ul", { class: "list" });
@@ -312,7 +257,7 @@ let fleetControl: { toggle(): void; running(): boolean };
 
   const countSel = h("select", { class: "tui-select", "aria-label": "Vehicle count" }, ...[6, 12, 40, 150].map((n) => h("option", { value: String(n), textContent: `${n} vehicles` })));
   countSel.value = "12";
-  countSel.onchange = () => { stop(); for (const a of service.list()) service.remove(a.id); rejected = 0; spawn(Number(countSel.value)); warmUp(); renderStats(); trackLayer.fitAll(); run(); };
+  countSel.onchange = () => { stop(); for (const a of service.list()) service.remove(a.id); rejected = 0; sim.spawn(Number(countSel.value)); warmUp(); renderStats(); trackLayer.fitAll(); run(); };
 
   // ---- geofences
   const fences = h("ul", { class: "list" });
@@ -343,11 +288,12 @@ let fleetControl: { toggle(): void; running(): boolean };
       const track = service.history(vehicleSel.value);
       if (track.length < 2) return toast("Not enough history yet", "bad");
       pb = new TrackPlayback(track, { speed: Number(speedSel.value) });
-      pb.on("frame", (f) => { replayService.ingest({ ...f.position, id: "replay", timestamp: Math.max(f.position.timestamp, (replayService.get("replay")?.latest.timestamp ?? 0) + 1) }); scrub.value = String(Math.round(f.progress * 1000)); });
+      pb.pipeTo(replayService, { id: "replay" });
+      pb.on("frame", (f) => { scrub.value = String(Math.round(f.progress * 1000)); });
       pb.on("state", (s) => playBtn.replaceChildren(icon(s.playing ? "pause" : "play"), h("span", { textContent: s.playing ? "Pause" : "Play" })));
       pb.on("end", () => playBtn.replaceChildren(icon("play"), h("span", { textContent: "Play" })));
     }
-    pb.playing ? pb.pause() : pb.play();
+    if (pb.playing) pb.pause(); else pb.play();
   }, { icon: "play", cls: "primary" });
   scrub.oninput = () => pb?.seek(Number(scrub.value) / 1000);
   speedSel.onchange = () => pb?.setSpeed(Number(speedSel.value));
@@ -367,21 +313,26 @@ let fleetControl: { toggle(): void; running(): boolean };
     card("Replay a vehicle's last 2.5 minutes", row(vehicleSel, speedSel), row(playBtn, scrub)),
   );
   tabHooks["fleet"] = () => { trackLayer.fitAll(); };
-  spawn(12); warmUp(); fillVehicles(); renderStats(); renderFences(); setStatus("open", "Direct from the simulator");
+  warmUp(); fillVehicles(); renderStats(); renderFences(); setStatus("open", "Direct from the simulator");
   service.on("position", () => { if (vehicleSel.options.length !== service.list().length) fillVehicles(); });
   run();
   setInterval(renderStats, 2000);
 }
 
 // ================================================================ Big data
+let getPointLayer: () => PointLayer | null = () => null;
 {
   const root = T("data").el;
   let layer: PointLayer | null = null;
+  getPointLayer = () => layer;
   const CITIES: LatLng[] = [[28.61, 77.21], [19.08, 72.88], [12.97, 77.59], [13.08, 80.27], [22.57, 88.36], [17.39, 78.49], [18.52, 73.86], [23.02, 72.57], [26.91, 75.79], [26.85, 80.95]];
   const COLORS = ["#4f46e5", "#16a34a", "#f59e0b", "#dc2626", "#a855f7", "#0891b2"];
-  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-  const make = (n: number): PointDatum[] => Array.from({ length: n }, (_, i) => { const c = CITIES[i % CITIES.length]!; return { id: `a${i}`, position: [c[0] + gauss() * 0.35, c[1] + gauss() * 0.35], color: COLORS[(i * 7 + (i >> 3)) % COLORS.length], size: 7, properties: { name: `Asset #${i + 1}` } }; });
-
+  const make = (n: number): PointDatum[] => {
+    // a cloud around each city (the library's gaussianPoints), shuffled together
+    const per = Math.ceil(n / CITIES.length), out: PointDatum[] = [];
+    CITIES.forEach((c, k) => gaussianPoints(c, per, 0.35).forEach((position, j) => { const i = j * CITIES.length + k; if (i < n) out.push({ id: `a${i}`, position, color: COLORS[(i * 7 + (i >> 3)) % COLORS.length], size: 7, properties: { name: `Asset #${i + 1}` } }); }));
+    return out;
+  };
   const q = new URLSearchParams(location.search);
   const countSel = h("select", { class: "tui-select", "aria-label": "Point count" }, ...[1000, 10000, 50000, 100000, 250000].map((n) => h("option", { value: String(n), textContent: `${n.toLocaleString()} points` })));
   countSel.value = "10000";
@@ -423,11 +374,10 @@ let fleetControl: { toggle(): void; running(): boolean };
 }
 
 // ================================================================ Tools
-const tools = mountTools({ map, root: T("tools").el, mapEl });
+const tools = mountTools({ map, root: P("tools"), mapEl });
 
 // ================================================================ India
-const india = mountIndia({ map, root: T("india").el, mapEl });
-tabHooks["india"] = india.enter; tabLeave["india"] = india.leave;
+const india = mountIndia({ map, root: P("india"), mapEl });
 // ================================================================ Checks
 const results = new Map<string, Result>();
 async function runChecks(only?: string) {
@@ -480,7 +430,8 @@ interface Cmd { group: string; label: string; hint?: string; ic: string; run(): 
 function openPalette() {
   const cities: [string, LatLng][] = [["Delhi", [28.6139, 77.209]], ["Mumbai", [19.076, 72.8777]], ["Bengaluru", [12.9716, 77.5946]], ["Chennai", [13.0827, 80.2707]], ["Kolkata", [22.5726, 88.3639]], ["Hyderabad", [17.385, 78.4867]], ["Pune", [18.5204, 73.8567]], ["Ahmedabad", [23.0225, 72.5714]], ["Jaipur", [26.9124, 75.7873]], ["Lucknow", [26.8467, 80.9462]]];
   const cmds: Cmd[] = [
-    ...(["draw", "fleet", "data", "tools", "india", "checks"] as const).map((id): Cmd => ({ group: "Go to", label: T(id).label, ic: T(id).icon, run: () => showTab(id) })),
+    ...(["draw", "fleet", "data", "checks"] as const).map((id): Cmd => ({ group: "Go to", label: T(id).label, ic: T(id).icon, run: () => showTab(id) })),
+    { group: "Go to", label: "Map tools", ic: "compass", run: () => showTab("tools") }, { group: "Go to", label: "India chart", ic: "map", run: () => { showTab("india"); india.setEnabled(true); } },
     { group: "Actions", label: fleetControl.running() ? "Pause the simulation" : "Start the simulation", ic: "play", run: () => fleetControl.toggle() },
     { group: "Actions", label: "Show all vehicles", ic: "locate", run: () => trackLayer.fitAll() },
     { group: "Actions", label: "Run all checks", ic: "checks", run: () => { showTab("checks"); void runChecks(); } },
@@ -488,7 +439,7 @@ function openPalette() {
     { group: "Actions", label: "Keyboard shortcuts", ic: "help", hint: "?", run: () => openShortcuts() },
     ...(["point", "line", "polygon", "rectangle", "circle"] as const).map((k): Cmd => ({ group: "Draw", label: `Draw a ${k}`, hint: { point: "M", line: "L", polygon: "P", rectangle: "R", circle: "C" }[k], ic: "draw", run: () => { showTab("draw"); drawing.setMode(k); } })),
     ...cities.map(([n, ll]): Cmd => ({ group: "Places", label: n, ic: "city", run: () => flyTo(ll, 11) })),
-    ...drawing.list().map((id): Cmd => ({ group: "Shapes", label: `${map.features.get(id)?.properties["kind"] ?? "shape"} (${id})`, ic: "layers", run: () => { drawing.select(id); fitTo(coordsOf(map.features.get(id)!)); } })),
+    ...drawing.list().map((id): Cmd => ({ group: "Shapes", label: `${map.features.get(id)?.properties["kind"] ?? "shape"} (${id})`, ic: "layers", run: () => { drawing.select(id); drawing.fit(id, { padding: 110 }); } })),
     ...service.list().slice(0, 30).map((a): Cmd => ({ group: "Vehicles", label: a.id, hint: a.status, ic: "truck", run: () => { trackLayer.select(a.id); flyTo([a.latest.latitude, a.latest.longitude], 15); } })),
   ];
   const input = h("input", { type: "search", placeholder: "Search places, shapes, vehicles or commands\u2026", "aria-label": "Search", autocomplete: "off" });
@@ -526,15 +477,17 @@ function openShortcuts() {
 $("#search").onclick = openPalette; $("#help").onclick = openShortcuts;
 document.addEventListener("keydown", (e) => {
   const typing = (e.target as Element | null)?.closest?.("input,textarea,select");
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); overlay.hidden ? openPalette() : closeOverlay(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (overlay.hidden) openPalette(); else closeOverlay(); }
   else if (e.key === "Escape" && !overlay.hidden) closeOverlay();
   else if (e.key === "?" && !typing) openShortcuts();
 });
 
 // ================================================================ deep links
 const initial = location.hash.slice(1);
-if (initial && T(initial)) showTab(initial);
+if (initial === "tools") showTab("tools");
+else if (initial === "india") { showTab("india"); india.setEnabled(true); }
+else if (initial && T(initial)) showTab(initial);
 if (new URLSearchParams(location.search).get("run") === "1") { showTab("checks"); setTimeout(() => void runChecks(), 2500); } // let the page settle first: startup tile decoding would skew timing checks
 
 // Hook for automated runs (scripts/run-checks.mjs and debugging)
-(window as unknown as { __studio: unknown }).__studio = { runChecks, map, drawing, trackLayer, service, tools, india };
+(window as unknown as { __studio: unknown }).__studio = { runChecks, map, drawing, trackLayer, service, tools, india, pointLayer: () => getPointLayer() };

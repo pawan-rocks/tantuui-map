@@ -26,6 +26,7 @@ const toolBtn = async (label) => click(...await centerOf(`[aria-label="${label}"
 const topEl = (x,y) => ev(`(()=>{const e=document.elementFromPoint(${x},${y}); return e? (e.className?.baseVal ?? e.className) + '|' + e.tagName : null})()`);
 
 // Make room: hide the panel so nothing covers the map and clear the starter circle
+await ev(`document.head.insertAdjacentHTML("beforeend", "<style id=hide-vehicles>.tui-track-layer{display:none}</style>")`);   // keep the simulated fleet out of the way of these clicks (vehicles spawn at random, barely move at this zoom, and would sometimes sit under a click target)
 await ev(`document.getElementById('collapse').click()`); await sleep(500);
 await ev(`window.__studio.drawing.list().forEach(id=>window.__studio.drawing.delete(id))`);
 await ev(`window.__studio.map.view.setView([28.6139,77.209],13)`); await sleep(100);
@@ -82,7 +83,7 @@ log(Math.abs(lp[0]-420)<2 && Math.abs(lp[1]-700)<2, "line: vertex drag", JSON.st
 
 // ================= point (marker)
 await click(1300,780); await toolBtn("Add a marker"); await click(1100,150); await sleep(150);
-let pt = (await ids()).at(-1); f = await feat(pt);
+let pt = (await ids()).at(-1);
 const ph = await centerOf('[data-role=vertex]',0); await dragTo(ph,[1150,230]); f = await feat(pt); const pp = await px([f.geometry.coordinates[1], f.geometry.coordinates[0]]);
 log(Math.abs(pp[0]-1150)<2 && Math.abs(pp[1]-230)<2, "marker: drag handle moves it", JSON.stringify(pp.map(Math.round)));
 
@@ -110,7 +111,6 @@ log(await ev(`!!document.querySelector('.tui-popup')`), "marker: click opens its
 xb = await centerOf('.tui-popup-close'); if (xb) { await click(...xb); await sleep(150); log(!(await ev(`!!document.querySelector('.tui-popup')`)), "marker popup x closes it"); }
 
 // ================= selection, hover and alignment (shapes must stay on the map and behave one at a time)
-await ev(`document.head.insertAdjacentHTML("beforeend", "<style id=hide-vehicles>.tui-track-layer{display:none}</style>")`);   // keep the simulated fleet out of the way of these clicks
 await ev(`window.__studio.drawing.list().forEach(id=>window.__studio.drawing.delete(id)); window.__studio.map.view.setView([28.6139,77.209],13)`); await sleep(900);
 await click(1300,780); await toolBtn("Draw a polygon"); for (const q of [[450,220],[650,220],[650,420],[450,420]]) await click(...q); await key("Enter","Enter",{vk:13}); await sleep(200);
 const polyA = (await ids()).at(-1);
@@ -172,7 +172,6 @@ log(Math.abs(hp[0]-(holeHandle[0]+25))<2 && Math.abs(hp[1]-(holeHandle[1]-20))<2
 
 // ---- shift-click two areas, merge with the toolbar button, undo
 await click(1300,780); await toolBtn("Draw a rectangle"); await click(600,560); await click(900,700); await sleep(200);
-const rectId = (await ids()).at(-1);
 await click(1300,780); await sleep(100);
 await clickWith(480,240); await clickWith(780,640,SHIFT); await sleep(150);
 const selCount = await ev(`window.__studio.drawing.selection.length`);
@@ -232,17 +231,29 @@ log(!(await exists('canvas.tui-heatmap')), "turning the heatmap off removes it")
 
 // ---- directions with real clicks (live OSRM; skipped if the service is unreachable)
 await ev(`window.__studio.map.view.setView([28.6139,77.209],14,{animate:false})`); await sleep(400);
-await click(...await centerOfText('[data-panel=tools] .btn','Set start'));
+await click(...await centerOfText('[data-panel=tools] .tui-dir-btn','Set start'));
 await click(600,400);
-await click(...await centerOfText('[data-panel=tools] .btn','Set destination'));
+await click(...await centerOfText('[data-panel=tools] .tui-dir-btn','Set destination'));
 await click(1000,500);
-let summary = ""; for (let i=0;i<30;i++) { await sleep(500); summary = (await text('.route-summary')) ?? ""; if (/km|m ·/.test(summary) && /min/.test(summary)) break; if (/HTTP|failed|No route/.test(summary)) break; }
+let summary = ""; for (let i=0;i<30;i++) { await sleep(500); summary = (await text('.tui-dir-summary')) ?? ""; if (/km|m ·/.test(summary) && /min/.test(summary)) break; if (/HTTP|failed|No route/.test(summary)) break; }
 if (/min/.test(summary)) {
   log(await ev(`document.querySelectorAll('.tui-route').length`)===1 && await ev(`document.querySelectorAll('[data-id=dir-start],[data-id=dir-end]').length`)===2, "directions: two clicks draw a route between draggable A and B pins", summary);
-  const steps = await ev(`document.querySelectorAll('.steps li').length`); log(steps>=2, "turn-by-turn steps are listed", `${steps} steps`);
+  const steps = await ev(`document.querySelectorAll('.tui-dir-steps li').length`); log(steps>=2, "turn-by-turn steps are listed", `${steps} steps`);
+  // ---- the directions buttons react to the pointer: hover tint, pressed mode, danger color
+  const btnStyle = (label) => ev(`(()=>{const b=[...document.querySelectorAll('[data-panel=tools] .tui-dir-btn')].find(b=>b.textContent.trim()===${JSON.stringify(label)}); const c=getComputedStyle(b); return JSON.stringify({bg:c.backgroundColor, border:c.borderTopColor, color:c.color, cursor:c.cursor, pressed:b.getAttribute('aria-pressed')})})()`).then(J);
+  const swapAt = await centerOfText('[data-panel=tools] .tui-dir-btn', 'Swap');
+  await move(swapAt[0] + 400, swapAt[1]); await sleep(250); const idle = await btnStyle("Swap");
+  await move(...swapAt); await sleep(300); const hot = await btnStyle("Swap");
+  log(idle.bg !== hot.bg && hot.cursor === "pointer", "directions: a button gets a hover tint and a pointer cursor", `${idle.bg} -> ${hot.bg}`);
+  const drive = await btnStyle("Drive"), walk = await btnStyle("Walk");
+  log(drive.pressed === "true" && drive.bg !== walk.bg && drive.color !== walk.color, "directions: the chosen travel mode is clearly marked", `${drive.bg} vs ${walk.bg}`);
+  const clearAt = await centerOfText('[data-panel=tools] .tui-dir-btn', 'Clear'); await move(...clearAt); await sleep(300);
+  log((await btnStyle("Clear")).color.startsWith("rgb(220, 38, 38)"), "directions: Clear is drawn in the danger color");
+  await move(swapAt[0] + 400, swapAt[1]);
+  await sleep(1800);   // the map is still flying to the route: let it settle so the pin is where we aim
   const bPos = await centerOf('[data-id="dir-end"]'); const oldSummary = summary;
   await dragTo([bPos[0],bPos[1]-8],[bPos[0]-120,bPos[1]+60]); await sleep(300);
-  let s2 = ""; for (let i=0;i<30;i++) { await sleep(500); s2 = (await text('.route-summary')) ?? ""; if (s2 !== oldSummary && /min/.test(s2)) break; }
+  let s2 = ""; for (let i=0;i<30;i++) { await sleep(500); s2 = (await text('.tui-dir-summary')) ?? ""; if (s2 !== oldSummary && /min/.test(s2)) break; }
   log(s2 !== oldSummary && /min/.test(s2), "dragging the B pin recomputes the route", s2);
 } else console.log(`SKIP  directions: routing service unavailable (${summary || "no answer"})`);
 await ev(`document.getElementById("hide-vehicles")?.remove()`);
@@ -259,7 +270,7 @@ await dragTo([1000,500],[1100,520]); await sleep(150); log(await ev(`window.__st
 
 
 // ================= India map and form fields, with the real mouse
-await ev(`document.querySelector('[data-tab=india]').click()`); await sleep(1200);
+await ev(`document.querySelector('[data-tab=india]').click(); window.__studio.india.setEnabled(true)`); await sleep(1500);
 await ev(`window.__studio.map.view.setView([22,80],5,{animate:false})`); await sleep(700);
 const ilayer = `window.__studio.india.layer`;
 const stateLabel = (code) => ev(`${ilayer}.states.find(s=>s.code===${JSON.stringify(code)}).label`);
@@ -269,15 +280,33 @@ log(await ev(`${ilayer}.selected?.state.code`) === "KL", "India: a real click on
 log(await ev(`${ilayer}.level`) === "districts", "India: the map zoomed in and shows districts", `zoom ${(await ev(`window.__studio.map.view.getZoom().toFixed(1)`))}`);
 const idk = await px(await distLabel("KL-idukki"));
 await move(...idk); await sleep(300);
-const tipText = await ev(`(()=>{const t=document.querySelector('.tui-tooltip'); return t && !t.hidden ? t.textContent : null})()`);
+const tipText = await ev(`(()=>{const t=document.querySelector('.tui-india-tip'); return t && !t.hidden ? t.textContent : null})()`);
 log(/Idukki/.test(tipText ?? ""), "India: hovering a district shows its name", String(tipText));
 await click(...idk); await sleep(2200);
 log(await ev(`${ilayer}.selected?.district?.name`) === "Idukki", "India: a real click on a district selects it");
+const look = J(await ev(`(()=>{ const m=document.getElementById('map'); const p=document.querySelector('[data-id="india-selected"] path'); const c=getComputedStyle(m), s=getComputedStyle(p); return JSON.stringify({outline:c.outlineStyle+' '+c.outlineWidth, fill:s.fill, filter:s.filter, focus:document.activeElement===m, popup: !!document.querySelector('.tui-popup-box')}) })()`));
+log(look.fill === "none" && look.filter === "none", "India: the selection is only a border (no fill, no filter, no shadow box)", JSON.stringify(look));
+log(look.outline.startsWith("none") || look.outline.endsWith(" 0px"), "India: a click leaves no focus rectangle on the map", look.outline);
 const centerBefore = await ev(`JSON.stringify(window.__studio.map.view.getCenter())`);
 await dragTo([900,500],[760,420]); await sleep(200);
 log(await ev(`JSON.stringify(window.__studio.map.view.getCenter())`) !== centerBefore, "India: dragging the map still pans over the districts");
 const crumbs = await centerOf('.tui-india-crumbs button'); await click(...crumbs); await sleep(2500);
 log(await ev(`${ilayer}.selected`) === null && await ev(`${ilayer}.level`) === "states", "India: breadcrumb 'India' returns to the whole country");
+// ---- clusters over the chart: a click on a cluster zooms into it; it must not select the district or state under it
+await ev(`document.querySelector('[data-tab=data]').click()`); await sleep(2500);
+await ev(`window.__studio.map.view.setView([22.5,80],5,{animate:false})`); await sleep(1200);
+const zoomBefore = await ev(`window.__studio.map.view.getZoom()`);
+const mumbai = await px([19.08, 72.88]);
+await move(...mumbai); await sleep(300);
+const overPoint = await ev(`(()=>({cls:document.getElementById('map').classList.contains('tui-over-point'), cursor:document.getElementById('map').style.cursor, tip:(()=>{const t=document.querySelector('.tui-india-tip'); return !!t && !t.hidden})()}))()`);
+log(overPoint.cls && overPoint.cursor === "pointer" && !overPoint.tip, "clusters over the chart: the pointer on a cluster does not show the region's tooltip", JSON.stringify(overPoint));
+await click(...mumbai); await sleep(1800);
+const afterCluster = await ev(`(()=>({zoom:window.__studio.map.view.getZoom(), selected:window.__studio.india.layer.selected?.state.name ?? null}))()`);
+log(afterCluster.zoom > zoomBefore + 0.5 && afterCluster.selected === null, "clusters over the chart: a click zooms into the cluster and selects no district or state", JSON.stringify(afterCluster));
+const clickAgain = await px([19.08, 72.88]); await click(...clickAgain); await sleep(1800);
+const second = await ev(`(()=>({zoom:window.__studio.map.view.getZoom(), selected:window.__studio.india.layer.selected?.state.name ?? null, count:window.__studio.pointLayer().stats().drawn}))()`);
+log(second.selected === null && second.zoom >= afterCluster.zoom - 0.01, "clusters over the chart: clicking again still selects no region and does not zoom out to one", JSON.stringify(second));
+await ev(`window.__studio.india.layer.reset({animate:false})`); await ev(`document.querySelector('[data-tab=draw]').click()`); await sleep(300);
 const searchBox = await ev(`(()=>{const i=document.querySelector('.tui-search-input'); const c=getComputedStyle(i); return JSON.stringify([c.borderTopWidth, c.backgroundColor, i.getBoundingClientRect().height])})()`);
 log(J(searchBox)[0] === "0px" && J(searchBox)[1] === "rgba(0, 0, 0, 0)", "search box: the input has no inner border or fill (page CSS cannot leak in)", searchBox);
 console.log(failed ? `\n${failed} real-input check(s) failed` : "\nAll real-input checks passed");
