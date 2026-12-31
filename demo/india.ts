@@ -71,7 +71,7 @@ export function mountIndia({ map, root, mapEl }: IndiaTabContext) {
     const c = layer?.counts() ?? indiaCounts();
     out.states.textContent = String("states" in c ? c.states : 0); out.uts.textContent = String(c.unionTerritories); out.districts.textContent = String(c.districts);
     out.pins.textContent = String(layer?.counts().pincodes ?? 0);
-    out.names.textContent = String(mapEl.querySelectorAll(".tui-india-label:not([hidden])").length);
+    out.names.textContent = String(mapEl.querySelectorAll(".tuimap-india-label:not([hidden])").length);
   };
   function create() {
     layer?.destroy(); layer = null;
@@ -95,7 +95,7 @@ export function mountIndia({ map, root, mapEl }: IndiaTabContext) {
   };
   const toggle = (label: string, initial: boolean, on: (v: boolean) => void) => { const i = h("input", { type: "checkbox", checked: initial }); i.onchange = () => on(i.checked); return sw(label, i); };
   const select = (label: string, opts: [string, string][], value: string, on: (v: string) => void) => {
-    const s = h("select", { class: "tui-select", "aria-label": label }, ...opts.map(([v, t]) => h("option", { value: v, textContent: t }))); s.value = value; s.onchange = () => on(s.value);
+    const s = h("select", { class: "tuimap-select", "aria-label": label }, ...opts.map(([v, t]) => h("option", { value: v, textContent: t }))); s.value = value; s.onchange = () => on(s.value);
     return h("label", { class: "field" }, h("span", { class: "note", textContent: label }), s);
   };
   const color = (label: string, initial: string, on: (v: string) => void) => { const i = h("input", { type: "color", value: initial, "aria-label": label }); i.oninput = () => on(i.value); return h("label", { class: "field" }, h("span", { class: "note", textContent: label }), i); };
@@ -146,15 +146,15 @@ export function mountIndia({ map, root, mapEl }: IndiaTabContext) {
       toggle("Follow the pointer", cfg.follow, (v) => { cfg.follow = v; create(); }),
       range("offset x", -40, 60, 1, cfg.offX, (v) => { cfg.offX = v; create(); }, px), range("offset y", -40, 60, 1, cfg.offY, (v) => { cfg.offY = v; create(); }, px),
       note("Style it with CSS variables:"),
-      color("background", "#ffffff", (v) => style("--tui-india-tip-bg", v)), color("text", "#1f2937", (v) => style("--tui-india-tip-color", v)),
-      range("corner radius", 0, 24, 1, 8, (v) => style("--tui-india-tip-radius", px(v)), px), range("padding", 2, 24, 1, 10, (v) => style("--tui-india-tip-padding", px(v)), px)),
+      color("background", "#ffffff", (v) => style("--tuimap-india-tip-bg", v)), color("text", "#1f2937", (v) => style("--tuimap-india-tip-color", v)),
+      range("corner radius", 0, 24, 1, 8, (v) => style("--tuimap-india-tip-radius", px(v)), px), range("padding", 2, 24, 1, 10, (v) => style("--tuimap-india-tip-padding", px(v)), px)),
     card("Popup", toggle("Open a popup where a region is clicked", cfg.popup, (v) => { cfg.popup = v; create(); }),
       select("content", [["card", "card"], ["details", "details list with a button"], ["text", "plain text"]], cfg.popupKind, (v) => { cfg.popupKind = v; create(); }),
-      color("background", "#ffffff", (v) => style("--tui-popup-bg", v)), color("text", "#1f2937", (v) => style("--tui-popup-color", v)),
-      range("corner radius", 0, 28, 1, 10, (v) => style("--tui-popup-radius", px(v)), px), range("max width", 160, 420, 10, 280, (v) => style("--tui-popup-max-width", px(v)), px),
-      toggle("Border and soft shadow", false, (v) => { style("--tui-popup-border", v ? "2px solid #4f46e5" : null); style("--tui-popup-shadow", v ? "0 10px 30px rgba(79,70,229,.35)" : null); })),
+      color("background", "#ffffff", (v) => style("--tuimap-popup-bg", v)), color("text", "#1f2937", (v) => style("--tuimap-popup-color", v)),
+      range("corner radius", 0, 28, 1, 10, (v) => style("--tuimap-popup-radius", px(v)), px), range("max width", 160, 420, 10, 280, (v) => style("--tuimap-popup-max-width", px(v)), px),
+      toggle("Border and soft shadow", false, (v) => { style("--tuimap-popup-border", v ? "2px solid #4f46e5" : null); style("--tuimap-popup-shadow", v ? "0 10px 30px rgba(79,70,229,.35)" : null); })),
     card("Cards and search", toggle("Breadcrumb, totals and legend card", cfg.panel, (v) => { cfg.panel = v; create(); }), toggle("Search box (states, UTs, districts, pincodes)", cfg.search, (v) => { cfg.search = v; create(); }),
-      toggle("State and district dropdowns", cfg.picker, (v) => { cfg.picker = v; create(); }), color("card background", "#ffffff", (v) => style("--tui-india-panel-bg", v))),
+      toggle("State and district dropdowns", cfg.picker, (v) => { cfg.picker = v; create(); }), color("card background", "#ffffff", (v) => style("--tuimap-india-panel-bg", v))),
     card("Behavior", toggle("Regions react to the pointer (hover, click)", cfg.interactive, (v) => { cfg.interactive = v; create(); }), toggle("Zoom to a region when clicked", cfg.zoomOnClick, (v) => { cfg.zoomOnClick = v; create(); }),
       toggle("Keep the view inside India", cfg.restrict, (v) => { cfg.restrict = v; if (!v) map.view.setMaxBounds(null); create(); })),
     note("Boundaries come from the open dataset described in the README (\u201cIndia map\u201d) and ship inside the library. Check them against official sources before using them where the exact boundary matters. Population is from Census 2011."),

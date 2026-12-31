@@ -79,12 +79,12 @@ export function resolveTheme(theme: string | IndiaTheme | undefined): IndiaTheme
   return { ...base, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)) };
 }
 const VARS: Record<string, [string, string?]> = {
-  background: ["--tui-map-bg"], fill: ["--tui-india-fill"], fillOpacity: ["--tui-india-fill-opacity"], noData: ["--tui-india-no-data"],
-  stateStroke: ["--tui-india-state-stroke"], stateWidth: ["--tui-india-state-width", "px"], districtStroke: ["--tui-india-district-stroke"], districtWidth: ["--tui-india-district-width", "px"],
-  pincodeStroke: ["--tui-india-pincode-stroke"], pincodeWidth: ["--tui-india-pincode-width", "px"], selected: ["--tui-india-selected"], selectedWidth: ["--tui-india-selected-width", "px"],
-  hoverOpacity: ["--tui-india-hover-opacity"], disputedFill: ["--tui-india-disputed-fill"], disputedStroke: ["--tui-india-disputed-stroke"],
-  label: ["--tui-india-label"], labelHalo: ["--tui-india-label-halo"], labelFont: ["--tui-india-label-font"], stateLabelWeight: ["--tui-india-state-label-weight"], districtLabelWeight: ["--tui-india-district-label-weight"],
-  surface: ["--tui-map-surface"], text: ["--tui-map-text"], radius: ["--tui-india-radius", "px"], border: ["--tui-india-border"], shadow: ["--tui-india-shadow"],
+  background: ["--tuimap-map-bg"], fill: ["--tuimap-india-fill"], fillOpacity: ["--tuimap-india-fill-opacity"], noData: ["--tuimap-india-no-data"],
+  stateStroke: ["--tuimap-india-state-stroke"], stateWidth: ["--tuimap-india-state-width", "px"], districtStroke: ["--tuimap-india-district-stroke"], districtWidth: ["--tuimap-india-district-width", "px"],
+  pincodeStroke: ["--tuimap-india-pincode-stroke"], pincodeWidth: ["--tuimap-india-pincode-width", "px"], selected: ["--tuimap-india-selected"], selectedWidth: ["--tuimap-india-selected-width", "px"],
+  hoverOpacity: ["--tuimap-india-hover-opacity"], disputedFill: ["--tuimap-india-disputed-fill"], disputedStroke: ["--tuimap-india-disputed-stroke"],
+  label: ["--tuimap-india-label"], labelHalo: ["--tuimap-india-label-halo"], labelFont: ["--tuimap-india-label-font"], stateLabelWeight: ["--tuimap-india-state-label-weight"], districtLabelWeight: ["--tuimap-india-district-label-weight"],
+  surface: ["--tuimap-map-surface"], text: ["--tuimap-map-text"], radius: ["--tuimap-india-radius", "px"], border: ["--tuimap-india-border"], shadow: ["--tuimap-india-shadow"],
 };
 const SAFE = /^[#\w\s().,%'"\-/+*]+$/;
 /** Write a theme onto an element as CSS custom properties. Values are checked; anything that could break out of a declaration is ignored. */

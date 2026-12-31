@@ -112,14 +112,14 @@ describe("layers: heatmap, image overlay, GeoJSON", () => {
     return until(() => putImage.mock.calls.length > 0).then(() => {
       expect(stamps).toHaveBeenCalledTimes(2);                                         // the far point is skipped
       expect(grad.addColorStop).toHaveBeenCalled();
-      layer.setVisible(false); expect(el.querySelector<HTMLElement>(".tui-heatmap")!.style.display).toBe("none");
-      layer.destroy(); expect(el.querySelector(".tui-heatmap")).toBeNull();
+      layer.setVisible(false); expect(el.querySelector<HTMLElement>(".tuimap-heatmap")!.style.display).toBe("none");
+      layer.destroy(); expect(el.querySelector(".tuimap-heatmap")).toBeNull();
     });
   });
   it("image overlay follows the map and refuses unsafe URLs", () => {
     const { el, map: m } = make();
     const ov = createImageOverlay(m, { url: "https://example.com/plan.png", bounds: [28.6, 77.2, 28.62, 77.22], opacity: 0.6 });
-    const img = el.querySelector<HTMLImageElement>(".tui-image-overlay")!;
+    const img = el.querySelector<HTMLImageElement>(".tuimap-image-overlay")!;
     const nw = m.surface!.latLngToPoint([28.62, 77.2]), se = m.surface!.latLngToPoint([28.6, 77.22]);
     expect(parseFloat(img.style.left)).toBeCloseTo(nw.x, 1); expect(parseFloat(img.style.top)).toBeCloseTo(nw.y, 1);
     expect(parseFloat(img.style.width)).toBeCloseTo(se.x - nw.x, 1); expect(parseFloat(img.style.height)).toBeCloseTo(se.y - nw.y, 1);
@@ -127,7 +127,7 @@ describe("layers: heatmap, image overlay, GeoJSON", () => {
     ov.setOpacity(2); expect(img.style.opacity).toBe("1");
     expect(() => createImageOverlay(m, { url: "javascript:alert(1)", bounds: [0, 0, 1, 1] })).toThrow(/url/);
     expect(() => ov.setUrl("javascript:x")).toThrow(); expect(() => ov.setBounds([5, 0, 1, 1])).toThrow();
-    ov.destroy(); expect(el.querySelector(".tui-image-overlay")).toBeNull();
+    ov.destroy(); expect(el.querySelector(".tuimap-image-overlay")).toBeNull();
   });
   const COLLECTION = { type: "FeatureCollection", features: [
     { type: "Feature", properties: { name: "Hub", kind: "site" }, geometry: { type: "Point", coordinates: [77.2, 28.6] } },
@@ -141,15 +141,15 @@ describe("layers: heatmap, image overlay, GeoJSON", () => {
     const layer = addGeoJson(m, COLLECTION, { style: (f) => (f.properties?.["name"] === "Zone" ? { style: { stroke: "#ff0000" }, className: "zone" } : undefined), popup: (f) => `${f.properties?.["name"]}<b>` });
     expect(layer.ids).toHaveLength(5);                                                  // point, multiline, multipolygon, 2 collection members; the bad point is skipped
     expect(layer.skipped).toHaveLength(1); expect(layer.skipped[0]!.index).toBe(4);
-    expect(el.querySelectorAll(".tui-marker")).toHaveLength(2);
-    expect(el.querySelectorAll(".tui-feature")).toHaveLength(3);
-    expect(el.querySelector(".tui-feature.zone path")!.getAttribute("fill-rule")).toBe("evenodd");
+    expect(el.querySelectorAll(".tuimap-marker")).toHaveLength(2);
+    expect(el.querySelectorAll(".tuimap-feature")).toHaveLength(3);
+    expect(el.querySelector(".tuimap-feature.zone path")!.getAttribute("fill-rule")).toBe("evenodd");
     expect(layer.bounds).toEqual([28, 77, 28.9, 77.9]);
     layer.fit({ animate: false });
     const [s, w, n, e] = m.view.getBounds();
     expect(s).toBeLessThanOrEqual(28); expect(w).toBeLessThanOrEqual(77); expect(n).toBeGreaterThanOrEqual(28.9); expect(e).toBeGreaterThanOrEqual(77.9);
-    layer.setVisible(false); expect(el.querySelectorAll(".tui-marker, .tui-feature")).toHaveLength(0);
-    layer.setVisible(true); expect(el.querySelectorAll(".tui-marker, .tui-feature")).toHaveLength(5);
+    layer.setVisible(false); expect(el.querySelectorAll(".tuimap-marker, .tuimap-feature")).toHaveLength(0);
+    layer.setVisible(true); expect(el.querySelectorAll(".tuimap-marker, .tuimap-feature")).toHaveLength(5);
     layer.remove(); expect(m.features.list()).toHaveLength(0);
     expect(addGeoJson(m, { type: "Point", coordinates: [1, 2] }).ids).toHaveLength(1);   // a bare geometry works too
     expect(addGeoJson(m, { nope: 1 }).ids).toHaveLength(0);
@@ -166,7 +166,7 @@ describe("layers: heatmap, image overlay, GeoJSON", () => {
     const { el, map: m } = make({ center: [40, 20], zoom: 2 });
     m.features.add({ id: "flat", geometry: { type: "LineString", coordinates: [[77, 28], [-0.1, 51]] } });
     m.features.add({ id: "geo", geometry: { type: "LineString", coordinates: [[77, 28], [-0.1, 51]] }, properties: { geodesic: true } });
-    const d = (id: string) => el.querySelector(`.tui-feature[data-id="${id}"] path`)!.getAttribute("d")!.match(/[ML]/g)!.length;
+    const d = (id: string) => el.querySelector(`.tuimap-feature[data-id="${id}"] path`)!.getAttribute("d")!.match(/[ML]/g)!.length;
     expect(d("flat")).toBe(2); expect(d("geo")).toBeGreaterThan(20);
   });
 });
@@ -216,8 +216,8 @@ describe("services: geocoding and routing", () => {
     const { el, map: m } = make();
     const [route] = await new OsrmRouter({ fetch: (async () => json(OSRM)) as never }).route([[28.6139, 77.209], [28.6129, 77.2295]]);
     const shown = showRoute(m, route!, { id: "r1" });
-    expect(el.querySelectorAll(".tui-feature.tui-route")).toHaveLength(1);
-    expect(el.querySelectorAll(".tui-marker")).toHaveLength(2);
+    expect(el.querySelectorAll(".tuimap-feature.tuimap-route")).toHaveLength(1);
+    expect(el.querySelectorAll(".tuimap-marker")).toHaveLength(2);
     expect(shown.bounds[0]).toBeLessThanOrEqual(28.6129);
     shown.fit({ animate: false });
     shown.remove(); expect(m.features.list()).toHaveLength(0);
@@ -229,10 +229,10 @@ describe("controls", () => {
     const { el, map: m } = make();
     const a = document.createElement("button"), b = document.createElement("button");
     const ra = addControl(m, a, "top-right"), rb = addControl(m, b, "top-right");
-    expect(el.querySelectorAll(".tui-ctrl-stack--top-right")).toHaveLength(1);
-    expect(el.querySelector(".tui-ctrl-stack--top-right")!.children).toHaveLength(2);
-    ra(); expect(el.querySelectorAll(".tui-ctrl-stack--top-right")).toHaveLength(1);
-    rb(); expect(el.querySelectorAll(".tui-ctrl-stack--top-right")).toHaveLength(0);
+    expect(el.querySelectorAll(".tuimap-ctrl-stack--top-right")).toHaveLength(1);
+    expect(el.querySelector(".tuimap-ctrl-stack--top-right")!.children).toHaveLength(2);
+    ra(); expect(el.querySelectorAll(".tuimap-ctrl-stack--top-right")).toHaveLength(1);
+    rb(); expect(el.querySelectorAll(".tuimap-ctrl-stack--top-right")).toHaveLength(0);
   });
   it("fullscreen: toggles the map element and follows the browser state; hidden when unsupported", async () => {
     const { el, map: m } = make();
@@ -250,7 +250,7 @@ describe("controls", () => {
     delete (el as unknown as { requestFullscreen?: unknown }).requestFullscreen;
     const { el: el2, map: m2 } = (() => { const e2 = sized(); const mm = createMap({ container: e2, center: [0, 0], zoom: 2 }); return { el: e2, map: mm }; })();
     Object.defineProperty(e2Proto(el2), "requestFullscreen", { value: undefined, configurable: true });
-    const fs2 = createFullscreenControl(m2); expect(el2.querySelector<HTMLButtonElement>(".tui-ctrl-button")!.hidden).toBe(true); fs2.destroy(); m2.destroy();
+    const fs2 = createFullscreenControl(m2); expect(el2.querySelector<HTMLButtonElement>(".tuimap-ctrl-button")!.hidden).toBe(true); fs2.destroy(); m2.destroy();
   });
   it("locate: finds you, draws the dot and accuracy circle, flies there, reports errors, and stops", async () => {
     const { el, map: m } = make({ center: [0, 0], zoom: 3 });
@@ -262,11 +262,11 @@ describe("controls", () => {
     expect(loc.state).toBe("locating");
     ok!({ coords: { latitude: 28.61, longitude: 77.2, accuracy: 35 } } as GeolocationPosition);
     expect(loc.state).toBe("active"); expect(events).toEqual(["locate 35"]);
-    expect(el.querySelector(".tui-locate-dot")).not.toBeNull(); expect(el.querySelector(".tui-locate-accuracy")).not.toBeNull();
+    expect(el.querySelector(".tuimap-locate-dot")).not.toBeNull(); expect(el.querySelector(".tuimap-locate-accuracy")).not.toBeNull();
     await until(() => Math.abs(m.view.getCenter()[0] - 28.61) < 0.01 && m.view.getZoom() >= 16);
     ok!({ coords: { latitude: 28.611, longitude: 77.2, accuracy: 20 } } as GeolocationPosition);
-    expect(el.querySelectorAll(".tui-locate-dot")).toHaveLength(1);
-    loc.stop(); expect(clear).toHaveBeenCalledWith(7); expect(el.querySelector(".tui-locate-dot")).toBeNull(); expect(loc.state).toBe("idle");
+    expect(el.querySelectorAll(".tuimap-locate-dot")).toHaveLength(1);
+    loc.stop(); expect(clear).toHaveBeenCalledWith(7); expect(el.querySelector(".tuimap-locate-dot")).toBeNull(); expect(loc.state).toBe("idle");
     loc.locate(); fail!({ code: 1 } as GeolocationPositionError);
     expect(events.at(-1)).toMatch(/permission was denied/); expect(loc.state).toBe("idle");
     loc.destroy();
@@ -276,16 +276,29 @@ describe("controls", () => {
     const bm = createBasemapControl(m, { options: [{ id: "map", label: "Map", tiles: "osm" }, { id: "sat", label: "Satellite", tiles: "satellite" }, { id: "night", label: "Night", tiles: "osm", theme: "dark" }] });
     expect(m.layers.list()).toEqual(["osm"]);
     el.querySelector<HTMLButtonElement>('[aria-label="Choose base map"]')!.click();
-    expect(el.querySelector<HTMLElement>(".tui-basemap-panel")!.hidden).toBe(false);
-    [...el.querySelectorAll<HTMLButtonElement>(".tui-basemap-item")].find((b) => b.textContent === "Satellite")!.click();
+    expect(el.querySelector<HTMLElement>(".tuimap-basemap-panel")!.hidden).toBe(false);
+    [...el.querySelectorAll<HTMLButtonElement>(".tuimap-basemap-item")].find((b) => b.textContent === "Satellite")!.click();
     expect(m.layers.list()).toEqual(["satellite"]); expect(bm.current).toBe("sat");
-    expect(el.querySelector<HTMLElement>(".tui-basemap-panel")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".tuimap-basemap-panel")!.hidden).toBe(true);
     bm.select("night"); expect(el.dataset["theme"]).toBe("dark"); expect(m.layers.list()).toEqual(["osm"]);
     el.querySelector<HTMLButtonElement>('[aria-label="Choose base map"]')!.click();
     document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
-    expect(el.querySelector<HTMLElement>(".tui-basemap-panel")!.hidden).toBe(true);
+    expect(el.querySelector<HTMLElement>(".tuimap-basemap-panel")!.hidden).toBe(true);
     expect(() => createBasemapControl(m, { options: [] })).toThrow();
-    bm.destroy(); expect(el.querySelector(".tui-basemap")).toBeNull();
+    bm.destroy(); expect(el.querySelector(".tuimap-basemap")).toBeNull();
+  });
+  it("search: takes your own input and class, and keeps your look", () => {
+    const { el, map: m } = make({ center: [0, 0], zoom: 3 });
+    const mine = document.createElement("input"); mine.className = "my-input"; mine.placeholder = "Find it";
+    const sc = createSearchControl(m, { geocoder: { search: async () => [] }, input: mine, className: "my-search" });
+    expect(el.querySelector(".tuimap-search-form input")).toBe(mine);
+    expect(mine.classList.contains("my-input")).toBe(true);
+    expect(mine.classList.contains("tuimap-search-input")).toBe(false);   // the built-in look is not applied
+    expect(mine.classList.contains("tuimap-search-input-own")).toBe(true); // only the layout is
+    expect(mine.placeholder).toBe("Find it");
+    expect(mine.getAttribute("role")).toBe("combobox");
+    expect(el.querySelector(".tuimap-search")!.classList.contains("my-search")).toBe(true);
+    sc.destroy();
   });
   it("search: Enter searches, arrows and Enter choose, results are text, the map flies, a pin appears; Escape clears", async () => {
     const { el, map: m } = make({ center: [0, 0], zoom: 3 });
@@ -293,25 +306,25 @@ describe("controls", () => {
     const search = vi.fn(async (q: string) => (q.includes("gate") ? results : []));
     const g: Geocoder = { search };
     const sc = createSearchControl(m, { geocoder: g });
-    const input = el.querySelector<HTMLInputElement>(".tui-search-input")!;
+    const input = el.querySelector<HTMLInputElement>(".tuimap-search-input")!;
     input.value = "gate"; input.dispatchEvent(new Event("input"));
     expect(search).not.toHaveBeenCalled();                                              // no type-ahead by default
-    el.querySelector<HTMLFormElement>(".tui-search-form")!.dispatchEvent(new Event("submit", { cancelable: true }));
-    await until(() => el.querySelectorAll(".tui-search-results li").length === 2);
-    expect(el.querySelector(".tui-search-results img")).toBeNull();
-    expect(el.querySelector(".tui-search-results li strong")!.textContent).toBe("India Gate");
+    el.querySelector<HTMLFormElement>(".tuimap-search-form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await until(() => el.querySelectorAll(".tuimap-search-results li").length === 2);
+    expect(el.querySelector(".tuimap-search-results img")).toBeNull();
+    expect(el.querySelector(".tuimap-search-results li strong")!.textContent).toBe("India Gate");
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-    expect(el.querySelectorAll(".tui-search-results li")[1]!.getAttribute("aria-selected")).toBe("true");
+    expect(el.querySelectorAll(".tuimap-search-results li")[1]!.getAttribute("aria-selected")).toBe("true");
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
     const picked = vi.fn(); sc.on("select", picked);
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-    expect(picked).toHaveBeenCalledOnce(); expect(el.querySelector(".tui-search-results")!.hasAttribute("hidden")).toBe(true);
+    expect(picked).toHaveBeenCalledOnce(); expect(el.querySelector(".tuimap-search-results")!.hasAttribute("hidden")).toBe(true);
     await until(() => Math.abs(m.view.getCenter()[0] - 28.6129) < 0.01);
-    expect(el.querySelector(".tui-search-pin")).not.toBeNull();
+    expect(el.querySelector(".tuimap-search-pin")).not.toBeNull();
     expect(input.value).toBe("India Gate");
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(input.value).toBe(""); expect(el.querySelector(".tui-search-pin")).toBeNull();
-    input.value = "zzz"; await sc.search("zzz"); expect(el.querySelector(".tui-search-status")!.textContent).toBe("No places found.");
+    expect(input.value).toBe(""); expect(el.querySelector(".tuimap-search-pin")).toBeNull();
+    input.value = "zzz"; await sc.search("zzz"); expect(el.querySelector(".tuimap-search-status")!.textContent).toBe("No places found.");
     const bad = createSearchControl(m, { geocoder: { search: async () => { throw new Error("boom"); } } });
     const errs: string[] = []; bad.on("error", (e) => errs.push(e.message)); await bad.search("anything");
     expect(errs).toEqual(["boom"]); bad.destroy(); sc.destroy();
@@ -320,7 +333,7 @@ describe("controls", () => {
     const { el, map: m } = make();
     const search = vi.fn(async () => []);
     const sc = createSearchControl(m, { geocoder: { search }, suggest: { minChars: 3, delayMs: 20 } });
-    const input = el.querySelector<HTMLInputElement>(".tui-search-input")!;
+    const input = el.querySelector<HTMLInputElement>(".tuimap-search-input")!;
     input.value = "ab"; input.dispatchEvent(new Event("input")); await new Promise((r) => setTimeout(r, 60)); expect(search).not.toHaveBeenCalled();
     input.value = "abc"; input.dispatchEvent(new Event("input")); await until(() => search.mock.calls.length === 1);
     sc.destroy();
@@ -330,25 +343,25 @@ describe("controls", () => {
     m.marker.add({ id: "hub", position: [28.6, 77.2] });
     const picked: string[] = [];
     const cm = createContextMenu(m, { items: (ctx) => [{ label: ctx.featureId ? `Edit ${ctx.featureId}` : "Add marker here", hint: ctx.featureId ? undefined : "M", onSelect: (c) => picked.push(`${c.featureId ?? "map"}@${c.latlng[0].toFixed(2)}`) }, { separator: true, label: "" }, { label: "Disabled", disabled: true }, { label: "Second", onSelect: () => picked.push("second") }] });
-    const menu = el.querySelector<HTMLElement>(".tui-menu")!;
+    const menu = el.querySelector<HTMLElement>(".tuimap-menu")!;
     Object.defineProperty(menu, "offsetWidth", { value: 200, configurable: true }); Object.defineProperty(menu, "offsetHeight", { value: 150, configurable: true });
     expect(menu.hidden).toBe(true);
     const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 700, clientY: 590 });
     el.dispatchEvent(ev);
     expect(ev.defaultPrevented).toBe(true); expect(menu.hidden).toBe(false);
     expect(menu.querySelectorAll('[role="menuitem"]')).toHaveLength(3);
-    expect(menu.querySelector(".tui-menu-item--on")!.textContent).toContain("Add marker here");
+    expect(menu.querySelector(".tuimap-menu-item--on")!.textContent).toContain("Add marker here");
     expect(menu.style.transform).toBe("translate(500px, 440px)");                     // flipped left and up to stay inside the 800x600 map
     menu.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-    expect(menu.querySelector(".tui-menu-item--on")!.textContent).toBe("Second");
+    expect(menu.querySelector(".tuimap-menu-item--on")!.textContent).toBe("Second");
     menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); expect(menu.hidden).toBe(true);
     el.querySelector('[data-id="hub"]')!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 400, clientY: 300 }));
-    expect(menu.querySelector(".tui-menu-item")!.textContent).toContain("Edit hub");
-    (menu.querySelector(".tui-menu-item") as HTMLButtonElement).click();
+    expect(menu.querySelector(".tuimap-menu-item")!.textContent).toContain("Edit hub");
+    (menu.querySelector(".tuimap-menu-item") as HTMLButtonElement).click();
     expect(picked).toEqual(["hub@28.60"]); expect(menu.hidden).toBe(true);
     el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 100, clientY: 100 }));
     document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })); expect(menu.hidden).toBe(true);
-    cm.destroy(); expect(el.querySelector(".tui-menu")).toBeNull();
+    cm.destroy(); expect(el.querySelector(".tuimap-menu")).toBeNull();
   });
   it("ready-made menu items copy coordinates, center and zoom", async () => {
     const { el, map: m } = make({ center: [10, 10], zoom: 5 });
@@ -356,9 +369,9 @@ describe("controls", () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: write } });
     createContextMenu(m, { items: coordinateMenuItems(m) });
     el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }));
-    const labels = [...el.querySelectorAll(".tui-menu-item span")].map((s) => s.textContent);
+    const labels = [...el.querySelectorAll(".tuimap-menu-item span")].map((s) => s.textContent);
     expect(labels).toEqual(["Copy coordinates", "Center map here", "Zoom in here", "Zoom out here"]);
-    (el.querySelector(".tui-menu-item") as HTMLButtonElement).click();
+    (el.querySelector(".tuimap-menu-item") as HTMLButtonElement).click();
     expect(write).toHaveBeenCalledWith(expect.stringMatching(/^-?\d+\.\d+, -?\d+\.\d+$/));
   });
 });

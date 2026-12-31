@@ -30,7 +30,7 @@ export function createImageOverlay(map: MapController, options: ImageOverlayOpti
   if (!IMAGE_URL.test(options.url)) throw new Error("image overlay url must be http(s), a relative path or a data:image URL");
   let bounds = options.bounds, dead = false, raf = 0;
   const img = document.createElement("img");
-  img.className = "tui-image-overlay"; img.alt = ""; img.draggable = false; img.src = options.url;
+  img.className = "tuimap-image-overlay"; img.alt = ""; img.draggable = false; img.src = options.url;
   img.style.cssText = `position:absolute;max-width:none;pointer-events:none;opacity:${options.opacity ?? 1}`;
   const remove = surface.addOverlay(img, options.zIndex ?? 1);
   const place = () => {

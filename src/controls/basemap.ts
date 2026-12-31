@@ -30,9 +30,9 @@ export function createBasemapControl(map: MapController, o: BasemapControlOption
   const emitter = new Emitter<{ change: { id: string } }>();
   const container = map.surface!.container;
   const root = document.createElement("div");
-  root.className = "tui-basemap";
+  root.className = "tuimap-basemap";
   const panel = document.createElement("div");
-  panel.className = "tui-basemap-panel"; panel.hidden = true; panel.setAttribute("role", "listbox"); panel.setAttribute("aria-label", "Base map");
+  panel.className = "tuimap-basemap-panel"; panel.hidden = true; panel.setAttribute("role", "listbox"); panel.setAttribute("aria-label", "Base map");
   const toggle = iconButton("Choose base map", "layers", () => { panel.hidden = !panel.hidden; toggle.setAttribute("aria-expanded", String(!panel.hidden)); });
   toggle.setAttribute("aria-haspopup", "listbox"); toggle.setAttribute("aria-expanded", "false");
   root.append(toggle, panel);
@@ -41,7 +41,7 @@ export function createBasemapControl(map: MapController, o: BasemapControlOption
   const buttons = new Map<string, HTMLButtonElement>();
   for (const opt of o.options) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "tui-basemap-item"; b.setAttribute("role", "option");
+    b.type = "button"; b.className = "tuimap-basemap-item"; b.setAttribute("role", "option");
     if (opt.thumbnail && /^(https?:\/\/|data:image\/)/i.test(opt.thumbnail)) { const img = document.createElement("img"); img.src = opt.thumbnail; img.alt = ""; b.append(img); }
     b.append(Object.assign(document.createElement("span"), { textContent: opt.label }));
     b.addEventListener("click", () => { select(opt.id); panel.hidden = true; toggle.setAttribute("aria-expanded", "false"); });
@@ -55,7 +55,7 @@ export function createBasemapControl(map: MapController, o: BasemapControlOption
     layerId = map.layers.addTiles(opt.tiles);
     container.dataset["theme"] = opt.theme ?? "light";
     current = id;
-    for (const [k, b] of buttons) { b.setAttribute("aria-selected", String(k === id)); b.classList.toggle("tui-basemap-item--on", k === id); }
+    for (const [k, b] of buttons) { b.setAttribute("aria-selected", String(k === id)); b.classList.toggle("tuimap-basemap-item--on", k === id); }
     emitter.emit("change", { id });
   }
   const closeOutside = (e: PointerEvent) => { if (!panel.hidden && !root.contains(e.target as Node)) { panel.hidden = true; toggle.setAttribute("aria-expanded", "false"); } };

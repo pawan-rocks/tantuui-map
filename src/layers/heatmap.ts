@@ -63,7 +63,7 @@ export function createHeatmapLayer(map: MapController, options: HeatmapOptions =
   if (!surface) throw new Error("the heatmap needs an engine with a surface (the default TuiMapEngine has one)");
   const o = { radius: 25, blur: 15, opacity: 0.85, minOpacity: 0.05, gradient: DEFAULT_GRADIENT, ...options } as Required<Omit<HeatmapOptions, "maxIntensity" | "zIndex">> & Pick<HeatmapOptions, "maxIntensity" | "zIndex">;
   const canvas = document.createElement("canvas");
-  canvas.className = "tui-heatmap";
+  canvas.className = "tuimap-heatmap";
   canvas.style.cssText = "left:0;top:0;width:100%;height:100%;pointer-events:none";
   const remove = surface.addOverlay(canvas, o.zIndex ?? 2);
   let xs = new Float64Array(0), ys = new Float64Array(0), ws = new Float32Array(0), top = 1;

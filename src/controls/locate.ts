@@ -36,11 +36,11 @@ export function createLocateControl(map: MapController, options: LocateOptions =
     const at: LatLng = [pos.coords.latitude, pos.coords.longitude], acc = pos.coords.accuracy;
     const point = { type: "Point" as const, coordinates: [at[1], at[0]] };
     if (map.features.get(dotId)) map.features.update(dotId, { geometry: point });
-    else map.features.add({ id: dotId, geometry: point, properties: { className: "tui-locate-dot", tooltip: `You are within ${Math.round(acc)} m of this point`, label: "", icon: { color: "#2563eb" } } });
+    else map.features.add({ id: dotId, geometry: point, properties: { className: "tuimap-locate-dot", tooltip: `You are within ${Math.round(acc)} m of this point`, label: "", icon: { color: "#2563eb" } } });
     if (options.accuracy !== false) {
       const ring = { type: "Polygon" as const, coordinates: [[...circleRing(at, Math.max(acc, 5), 48), circleRing(at, Math.max(acc, 5), 48)[0]].map((p) => [p[1], p[0]])] };
       if (map.features.get(ringId)) map.features.update(ringId, { geometry: ring });
-      else map.features.add({ id: ringId, geometry: ring, interactive: false, properties: { className: "tui-locate-accuracy", interactive: false } });
+      else map.features.add({ id: ringId, geometry: ring, interactive: false, properties: { className: "tuimap-locate-accuracy", interactive: false } });
     }
     if (first) { first = false; map.view.setView(at, Math.max(map.view.getZoom(), options.zoom ?? 16), { animate: true }); }
     setState("active");

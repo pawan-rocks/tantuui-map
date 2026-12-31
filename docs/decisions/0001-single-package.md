@@ -18,8 +18,8 @@ The other TantuUI libraries (calendar, file gallery) ship one package: a framewo
 - Theme values become CSS variables on the map element, only when a `theme` option is given, so app CSS wins otherwise. Selection is a separate border-only feature; no SVG `filter` is used anywhere, because a filter is clipped to the shape's box and draws a rectangle.
 - The tooltip is the layer's own element (it can hold elements); the popup uses the engine's popup with content set at click time.
 - Framework components (React, Vue, Angular) import the India subpath dynamically so the data is its own chunk; `build-frameworks.mjs` rewrites `@tantuui/maps/india` to a relative path.
-- States and districts are both map features. A CSS class on the map (`tui-india--states` / `--districts`) swaps which set is visible, so a zoom change costs one class toggle, not 700 updates.
-- Form fields: library CSS defines `.tui-input` / `.tui-select`, and the controls' own inputs are written so page CSS cannot leak in.
+- States and districts are both map features. A CSS class on the map (`tuimap-india--states` / `--districts`) swaps which set is visible, so a zoom change costs one class toggle, not 700 updates.
+- Form fields: library CSS defines `.tuimap-input` / `.tuimap-select`, and the controls' own inputs are written so page CSS cannot leak in.
 
 - Demo code should only set options. Calculations the demo used to do (bounds from points, moving test vehicles, a mock server, geofences from shapes, shape names and popups, GeoJSON file save and open, directions, sample points and chart data, state lists) moved into the library with the demo calling them.
 - Controls sort into fixed slots (`CONTROL_ORDER`). `setVisible()` hides a control but keeps its slot unless `keepSpace: false`, so toggling one never moves another.

@@ -75,17 +75,17 @@ export class TrackingLayer {
     this.surface = map.surface;
     this.o = { animationMs: options.animationMs ?? 1500, interpolate: options.interpolate ?? true, trailLength: options.trailLength ?? 40, labels: options.labels ?? true, showGeofences: options.showGeofences ?? true, labelFor: options.labelFor, zIndex: options.zIndex };
 
-    this.root.className = "tui-track-layer";
+    this.root.className = "tuimap-track-layer";
     this.root.style.cssText = "left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden";
-    this.svg.setAttribute("class", "tui-track-svg");
+    this.svg.setAttribute("class", "tuimap-track-svg");
     this.svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible";
     this.svg.append(this.fenceGroup, this.trailGroup);
-    this.vehicles.className = "tui-track-vehicles";
-    this.card.className = "tui-track-card";
+    this.vehicles.className = "tuimap-track-vehicles";
+    this.card.className = "tuimap-track-card";
     this.card.hidden = true;
     this.card.style.pointerEvents = "auto";
     this.root.append(this.svg, this.vehicles);
-    this.cardRoot.className = "tui-track-card-layer";
+    this.cardRoot.className = "tuimap-track-card-layer";
     this.cardRoot.style.cssText = "left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden";
     this.cardRoot.append(this.card);
     for (const t of ["pointerdown", "wheel", "dblclick"]) this.card.addEventListener(t, (e) => e.stopPropagation());
@@ -105,7 +105,7 @@ export class TrackingLayer {
     );
     // Dragging the map ends follow mode
     const c = this.surface.container;
-    const down = (e: PointerEvent) => { if (this.following && !(e.target as Element).closest(".tui-vehicle,.tui-track-card")) this.follow(null); };
+    const down = (e: PointerEvent) => { if (this.following && !(e.target as Element).closest(".tuimap-vehicle,.tuimap-track-card")) this.follow(null); };
     c.addEventListener("pointerdown", down, true);
     this.offs.push(() => c.removeEventListener("pointerdown", down, true));
     const key = (e: KeyboardEvent) => { if (e.key === "Escape" && this.selected) this.select(null); };
@@ -121,9 +121,9 @@ export class TrackingLayer {
 
   select(id: string | null) {
     if (id !== null && !this.visuals.has(id)) return;
-    if (this.selected) this.visuals.get(this.selected)?.el.classList.remove("tui-vehicle--selected");
+    if (this.selected) this.visuals.get(this.selected)?.el.classList.remove("tuimap-vehicle--selected");
     this.selected = id;
-    if (id) this.visuals.get(id)!.el.classList.add("tui-vehicle--selected");
+    if (id) this.visuals.get(id)!.el.classList.add("tuimap-vehicle--selected");
     this.card.hidden = id === null;
     this.renderCard();
     this.emitter.emit("select", { id });
@@ -188,16 +188,16 @@ export class TrackingLayer {
   private create(id: string, at: LatLng, heading: number, status: TrackingStatus): Visual {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = `tui-vehicle tui-vehicle--${status}`;
+    el.className = `tuimap-vehicle tuimap-vehicle--${status}`;
     el.style.cssText = "position:absolute;left:0;top:0;pointer-events:auto";
-    const pulse = document.createElement("span"); pulse.className = "tui-vehicle-pulse";
-    const arrow = document.createElement("span"); arrow.className = "tui-vehicle-arrow";
+    const pulse = document.createElement("span"); pulse.className = "tuimap-vehicle-pulse";
+    const arrow = document.createElement("span"); arrow.className = "tuimap-vehicle-arrow";
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "28"); svg.setAttribute("height", "28");
     const shape = document.createElementNS(SVG_NS, "path");
     shape.setAttribute("d", "M12 2.5 19.5 21 12 16.8 4.5 21z");
     svg.append(shape); arrow.append(svg);
-    const label = document.createElement("span"); label.className = "tui-vehicle-label";
+    const label = document.createElement("span"); label.className = "tuimap-vehicle-label";
     label.hidden = !this.o.labels;
     el.append(pulse, arrow, label);
     el.setAttribute("aria-label", `${id}, ${status}`);
@@ -206,7 +206,7 @@ export class TrackingLayer {
     for (const t of ["pointerdown", "wheel"]) el.addEventListener(t, (e) => e.stopPropagation());
     this.vehicles.append(el);
     const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("class", `tui-trail tui-trail--${status}`);
+    path.setAttribute("class", `tuimap-trail tuimap-trail--${status}`);
     path.setAttribute("fill", "none");
     this.trailGroup.append(path);
     return { id, el, arrow, label, from: at, to: at, cur: at, fromH: heading, toH: heading, curH: heading, t0: 0, dur: 0, trail: [at], path, status };
@@ -215,8 +215,8 @@ export class TrackingLayer {
   private setStatus(id: string, status: TrackingStatus) {
     const v = this.visuals.get(id);
     if (!v || v.status === status) return;
-    v.el.classList.replace(`tui-vehicle--${v.status}`, `tui-vehicle--${status}`);
-    v.path.setAttribute("class", `tui-trail tui-trail--${status}`);
+    v.el.classList.replace(`tuimap-vehicle--${v.status}`, `tuimap-vehicle--${status}`);
+    v.path.setAttribute("class", `tuimap-trail tuimap-trail--${status}`);
     v.status = status;
     v.el.setAttribute("aria-label", `${id}, ${status}`);
     if (this.selected === id) this.renderCard();
@@ -242,15 +242,15 @@ export class TrackingLayer {
       ["Heading", p.heading !== undefined ? `${Math.round(p.heading)}\u00b0` : "n/a"],
       ["Updated", new Date(p.timestamp).toLocaleTimeString()],
     ];
-    const head = document.createElement("div"); head.className = "tui-track-card-head";
+    const head = document.createElement("div"); head.className = "tuimap-track-card-head";
     const title = document.createElement("strong"); title.textContent = a.id;
-    const close = document.createElement("button"); close.type = "button"; close.className = "tui-track-card-close"; close.setAttribute("aria-label", "Close"); close.textContent = "\u00d7";
+    const close = document.createElement("button"); close.type = "button"; close.className = "tuimap-track-card-close"; close.setAttribute("aria-label", "Close"); close.textContent = "\u00d7";
     close.addEventListener("click", () => { this.select(null); this.surface.container.focus({ preventScroll: true }); });
     head.append(title, close);
     const list = document.createElement("dl");
     for (const [k, val] of rows) { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = val; list.append(dt, dd); }
     const follow = document.createElement("button");
-    follow.type = "button"; follow.className = "tui-track-card-follow";
+    follow.type = "button"; follow.className = "tuimap-track-card-follow";
     follow.textContent = this.following === a.id ? "Stop following" : "Follow";
     follow.addEventListener("click", () => { this.follow(this.following === a.id ? null : a.id); this.renderCard(); });
     this.card.replaceChildren(head, list, follow);
@@ -299,7 +299,7 @@ export class TrackingLayer {
       let path = this.fencePaths.get(f.id);
       if (!path) { path = document.createElementNS(SVG_NS, "path"); this.fenceGroup.append(path); this.fencePaths.set(f.id, path); }
       path.setAttribute("d", this.fenceD(f));
-      path.setAttribute("class", `tui-geofence${this.service.assetsInside(f.id).length ? " tui-geofence--occupied" : ""}`);
+      path.setAttribute("class", `tuimap-geofence${this.service.assetsInside(f.id).length ? " tuimap-geofence--occupied" : ""}`);
     }
   }
 

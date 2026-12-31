@@ -110,7 +110,7 @@ export class TuiMapEngine implements MapEngineAdapter {
     (this.surface as { container: HTMLElement }).container = container;
     this.events = events;
     this.options = options;
-    container.classList.add("tui-map");
+    container.classList.add("tuimap-map");
     if (options.theme) container.dataset.theme = options.theme;
     if (getComputedStyle(container).position === "static") container.style.position = "relative";
     container.style.overflow = "hidden";
@@ -120,34 +120,34 @@ export class TuiMapEngine implements MapEngineAdapter {
     container.setAttribute("role", "region");
     if (!container.hasAttribute("aria-label")) container.setAttribute("aria-label", "Map");
 
-    this.tilePane = div("tui-tile-pane");
+    this.tilePane = div("tuimap-tile-pane");
     this.svg = document.createElementNS(SVG_NS, "svg");
-    this.svg.setAttribute("class", "tui-vector-pane");
+    this.svg.setAttribute("class", "tuimap-vector-pane");
     this.svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:3";
     this.vectorRoot = document.createElementNS(SVG_NS, "g");
     this.svg.append(this.vectorRoot);
     // Stacking: tiles 0, base shapes 1, names and other overlays 2, shapes 3, markers 3 (after the shapes), point layers 3 (later still)
     this.svgBase = document.createElementNS(SVG_NS, "svg");
-    this.svgBase.setAttribute("class", "tui-vector-pane tui-vector-pane--base");
+    this.svgBase.setAttribute("class", "tuimap-vector-pane tuimap-vector-pane--base");
     this.svgBase.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:1";
     this.baseRoot = document.createElementNS(SVG_NS, "g");
     this.svgBase.append(this.baseRoot);
-    this.markerPane = div("tui-marker-pane");
-    this.popupPane = div("tui-popup-pane");
+    this.markerPane = div("tuimap-marker-pane");
+    this.popupPane = div("tuimap-popup-pane");
     this.tilePane.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;z-index:0";
     this.markerPane.style.cssText = "position:absolute;left:0;top:0;z-index:3";
     this.popupPane.style.cssText = "position:absolute;left:0;top:0;z-index:15";
     container.append(this.tilePane, this.svgBase, this.svg, this.markerPane, this.popupPane, this.buildControls());
     if (options.attributionControl !== false) {
-      this.attribution = div("tui-attribution");
+      this.attribution = div("tuimap-attribution");
       container.append(this.attribution);
     }
-    this.tipEl = div("tui-tooltip");
+    this.tipEl = div("tuimap-tooltip");
     this.tipEl.hidden = true;
     this.tipEl.setAttribute("role", "tooltip");
     container.append(this.tipEl);
     if (options.scaleControl !== false) {
-      this.scaleEl = div("tui-scale");
+      this.scaleEl = div("tuimap-scale");
       container.append(this.scaleEl);
     }
 
@@ -176,7 +176,7 @@ export class TuiMapEngine implements MapEngineAdapter {
     this.cleanups = [];
     this.closePopup();
     this.container.replaceChildren();
-    this.container.classList.remove("tui-map", "tui-dragging");
+    this.container.classList.remove("tuimap-map", "tuimap-dragging");
     this.container.removeAttribute("data-theme");
     this.tileLayers.clear(); this.features.clear(); this.markers.clear(); this.vectors.clear();
     this.popupContent.clear(); this.listeners.clear(); this.overlays.clear();
@@ -384,7 +384,7 @@ export class TuiMapEngine implements MapEngineAdapter {
 
   // ---------- tiles
   addTileLayer(config: TileProviderConfig, zIndex: number) {
-    const el = div("tui-tile-layer");
+    const el = div("tuimap-tile-layer");
     el.style.cssText = `position:absolute;left:0;top:0;z-index:${zIndex}`;
     this.tilePane.append(el);
     this.tileLayers.set(config.id, { config, el, levels: new Map(), visible: true });
@@ -416,7 +416,7 @@ export class TuiMapEngine implements MapEngineAdapter {
   private level(layer: TileLayerState, z: number): Level {
     let level = layer.levels.get(z);
     if (!level) {
-      const el = div("tui-tile-level");
+      const el = div("tuimap-tile-level");
       el.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;z-index:${z};will-change:transform`;
       layer.el.append(el);
       const s = this.scale(z);
@@ -443,7 +443,7 @@ export class TuiMapEngine implements MapEngineAdapter {
           const key = `${x}:${y}`;
           if (level.tiles.has(key)) continue;
           const img = document.createElement("img");
-          img.className = "tui-tile";
+          img.className = "tuimap-tile";
           img.alt = "";
           img.draggable = false;
           img.decoding = "async";
@@ -451,7 +451,7 @@ export class TuiMapEngine implements MapEngineAdapter {
           level.pending++;
           const done = (ok: boolean) => {
             level.pending--;
-            if (ok) img.classList.add("tui-tile-loaded"); else img.style.visibility = "hidden";
+            if (ok) img.classList.add("tuimap-tile-loaded"); else img.style.visibility = "hidden";
             this.pruneLevels(layer);
           };
           img.onload = () => done(true);
@@ -557,7 +557,7 @@ export class TuiMapEngine implements MapEngineAdapter {
   }
 
   private buildMarker(f: MapFeature, interactive: boolean): HTMLElement {
-    const el = div("tui-marker");
+    const el = div("tuimap-marker");
     const p = f.properties, icon = p["icon"] as { url?: unknown; emoji?: unknown; text?: unknown; color?: unknown; size?: unknown; anchor?: unknown } | undefined;
     const label = typeof p["label"] === "string" ? (p["label"]) : "";
     const size = typeof icon?.size === "number" && icon.size > 4 && icon.size < 256 ? icon.size : 32;
@@ -565,26 +565,26 @@ export class TuiMapEngine implements MapEngineAdapter {
     if (icon && typeof icon.url === "string" && ICON_URL.test(icon.url)) {
       // Custom image. The anchor is the point of the image that sits on the location (default: bottom center).
       const img = document.createElement("img");
-      img.className = "tui-icon-img"; img.alt = ""; img.draggable = false; img.src = icon.url;
+      img.className = "tuimap-icon-img"; img.alt = ""; img.draggable = false; img.src = icon.url;
       const a = Array.isArray(icon.anchor) && icon.anchor.length === 2 && icon.anchor.every((n) => typeof n === "number") ? (icon.anchor) : [0.5, 1];
       img.style.cssText = `width:${size}px;height:${size}px;margin-left:${-a[0] * size}px;margin-top:${-a[1] * size}px`;
       el.append(img);
     } else if (icon && (typeof icon.emoji === "string" || typeof icon.text === "string")) {
-      const badge = div("tui-icon-badge");
+      const badge = div("tuimap-icon-badge");
       badge.textContent = String(icon.emoji ?? icon.text).slice(0, 4);
-      badge.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px;font-size:${Math.round(size * 0.5)}px${color ? `;--tui-pin-color:${color}` : ""}`;
+      badge.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px;font-size:${Math.round(size * 0.5)}px${color ? `;--tuimap-pin-color:${color}` : ""}`;
       el.append(badge);
     } else {
-      const pin = div(label ? "tui-pin tui-pin--labelled" : "tui-pin");
-      if (color) pin.style.setProperty("--tui-pin-color", color);
-      if (label) { const l = div("tui-pin-label"); l.textContent = label.slice(0, 3); pin.append(l); }
+      const pin = div(label ? "tuimap-pin tuimap-pin--labelled" : "tuimap-pin");
+      if (color) pin.style.setProperty("--tuimap-pin-color", color);
+      if (label) { const l = div("tuimap-pin-label"); l.textContent = label.slice(0, 3); pin.append(l); }
       el.append(pin);
     }
     const opacity = typeof p["opacity"] === "number" ? Math.max(0, Math.min(1, p["opacity"])) : null;
     if (opacity !== null) el.style.opacity = String(opacity);
     if (typeof p["zIndex"] === "number") el.style.zIndex = String(Math.round(p["zIndex"]));
-    if (p["animation"] === "bounce") el.classList.add("tui-marker--bounce");
-    if (p["animation"] === "drop") el.classList.add("tui-marker--drop");
+    if (p["animation"] === "bounce") el.classList.add("tuimap-marker--bounce");
+    if (p["animation"] === "drop") el.classList.add("tuimap-marker--drop");
     const anchorPt = () => { const m = this.markers.get(f.id); const q = m ? this.toScreen(m.w0) : { x: 0, y: 0 }; return { x: q.x, y: q.y - 18 }; };
     if (interactive) {
       el.tabIndex = 0;
@@ -593,7 +593,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       el.addEventListener("click", (e) => { e.stopPropagation(); activate(); });
       el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); } });
       this.wireFeatureEvents(el, f, anchorPt);
-      if (p["draggable"] === true) { el.classList.add("tui-marker--draggable"); el.addEventListener("pointerdown", (e) => this.startMarkerDrag(e, f.id)); }
+      if (p["draggable"] === true) { el.classList.add("tuimap-marker--draggable"); el.addEventListener("pointerdown", (e) => this.startMarkerDrag(e, f.id)); }
     } else el.style.pointerEvents = "none";
     return el;
   }
@@ -612,7 +612,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       const p = this.local(ev);
       if (!moved) {
         if (Math.hypot(p.x - grab.x, p.y - grab.y) < DRAG_THRESHOLD) return;
-        moved = true; this.dragMarker = id; this.hideTip(); m.el.classList.add("tui-marker--dragging");
+        moved = true; this.dragMarker = id; this.hideTip(); m.el.classList.add("tuimap-marker--dragging");
         this.events.featureDrag(id, m.latlng, "start");
       }
       m.w0 = this.fromScreen({ x: p.x + offset.x, y: p.y + offset.y });
@@ -625,7 +625,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       if (ev.pointerId !== e.pointerId) return;
       document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
       if (!moved) return;
-      this.dragMarker = null; m.el.classList.remove("tui-marker--dragging");
+      this.dragMarker = null; m.el.classList.remove("tuimap-marker--dragging");
       // The click that ends a drag must not open the popup
       this.suppressClick = true; setTimeout(() => { this.suppressClick = false; }, 0);
       this.events.featureDrag(id, m.latlng, "end");
@@ -648,7 +648,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       return;
     }
     const g = document.createElementNS(SVG_NS, "g");
-    g.setAttribute("class", ["tui-feature", ...classTokens(f.properties["className"])].join(" "));
+    g.setAttribute("class", ["tuimap-feature", ...classTokens(f.properties["className"])].join(" "));
     g.dataset.id = f.id;
     const kind = safeToken(f.properties["kind"]);
     if (kind) g.dataset.kind = kind;
@@ -717,7 +717,7 @@ export class TuiMapEngine implements MapEngineAdapter {
     const path = (d: string, fill: boolean) => {
       const el = document.createElementNS(SVG_NS, "path");
       el.setAttribute("d", d);
-      el.setAttribute("class", fill ? "tui-path tui-path-fill" : "tui-path");
+      el.setAttribute("class", fill ? "tuimap-path tuimap-path-fill" : "tuimap-path");
       el.setAttribute("vector-effect", "non-scaling-stroke");
       if (fill) el.setAttribute("fill-rule", "evenodd");
       this.applyStyle(el, f);
@@ -733,7 +733,7 @@ export class TuiMapEngine implements MapEngineAdapter {
           const p = this.vpx([c[1], c[0]]);
           const dot = document.createElementNS(SVG_NS, "circle");
           dot.setAttribute("cx", p.x.toFixed(2)); dot.setAttribute("cy", p.y.toFixed(2)); dot.setAttribute("r", String(5 / this.scale(this.z - this.vz)));
-          dot.setAttribute("class", "tui-path tui-path-fill");
+          dot.setAttribute("class", "tuimap-path tuimap-path-fill");
           this.applyStyle(dot, f);
           into.append(dot);
         }
@@ -767,14 +767,14 @@ export class TuiMapEngine implements MapEngineAdapter {
     this.closePopup();
     const content = this.popupContent.get(id);
     if (content === undefined) return;
-    const el = div("tui-popup");
-    const box = div("tui-popup-box");
-    const body = div("tui-popup-body");
+    const el = div("tuimap-popup");
+    const box = div("tuimap-popup-box");
+    const body = div("tuimap-popup-body");
     // Strings become text nodes, so feature data can never inject markup
     body.append(typeof content === "string" ? document.createTextNode(content) : content);
     const close = document.createElement("button");
     close.type = "button";
-    close.className = "tui-popup-close";
+    close.className = "tuimap-popup-close";
     close.setAttribute("aria-label", "Close popup");
     close.textContent = "\u00d7";
     close.addEventListener("click", (e) => { e.stopPropagation(); this.closePopup(); this.container.focus({ preventScroll: true }); });
@@ -794,27 +794,27 @@ export class TuiMapEngine implements MapEngineAdapter {
   private closePopup() {
     if (!this.popup) return;
     // Detach caller-owned elements so frameworks keep them alive
-    this.popup.el.querySelector(".tui-popup-body")?.replaceChildren();
+    this.popup.el.querySelector(".tuimap-popup-body")?.replaceChildren();
     this.popup.el.remove();
     this.popup = null;
   }
 
   // ---------- gesture hint (cooperative mode)
   private showHint(text: string) {
-    if (!this.hintEl) { this.hintEl = div("tui-gesture-hint"); this.hintEl.setAttribute("role", "status"); this.container.append(this.hintEl); }
+    if (!this.hintEl) { this.hintEl = div("tuimap-gesture-hint"); this.hintEl.setAttribute("role", "status"); this.container.append(this.hintEl); }
     this.hintEl.textContent = text;
-    this.hintEl.classList.add("tui-gesture-hint--on");
+    this.hintEl.classList.add("tuimap-gesture-hint--on");
     clearTimeout(this.hintTimer);
-    this.hintTimer = window.setTimeout(() => this.hintEl?.classList.remove("tui-gesture-hint--on"), 1400);
+    this.hintTimer = window.setTimeout(() => this.hintEl?.classList.remove("tuimap-gesture-hint--on"), 1400);
   }
 
   // ---------- controls
   private buildControls(): HTMLElement {
-    const bar = div("tui-controls");
+    const bar = div("tuimap-controls");
     const mk = (label: string, text: string, delta: number) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "tui-control-button";
+      b.className = "tuimap-control-button";
       b.setAttribute("aria-label", label);
       b.textContent = text;
       b.addEventListener("click", (e) => { e.stopPropagation(); this.stepZoom(delta); });
@@ -846,7 +846,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       this.cleanups.push(() => el.removeEventListener(type, fn, opts));
     };
     // Interactive overlays (buttons, links, inputs, info cards) must not start a pan: it would capture the pointer and swallow their click
-    const ignore = ".tui-controls,.tui-popup,.tui-attribution,.tui-track-card,.tui-draw-toolbar,button,a,input,select,textarea";
+    const ignore = ".tuimap-controls,.tuimap-popup,.tuimap-attribution,.tuimap-track-card,.tuimap-draw-toolbar,button,a,input,select,textarea";
     const pointers = new Map<number, ScreenPoint>();
     let drag: { id: number; moved: boolean; samples: { t: number; x: number; y: number }[] } | null = null;
     let pinch: { dist: number; z: number; anchor: Point } | null = null;
@@ -881,7 +881,7 @@ export class TuiMapEngine implements MapEngineAdapter {
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         const dist = Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1);
         this.setZoomAnchored(pinch.z + Math.log2(dist / pinch.dist), pinch.anchor, mid);
-        el.classList.add("tui-dragging");
+        el.classList.add("tuimap-dragging");
         this.suppressClick = true;
         this.renderNow();
         return;
@@ -892,7 +892,7 @@ export class TuiMapEngine implements MapEngineAdapter {
         if (Math.hypot(e.clientX - s0.x, e.clientY - s0.y) < DRAG_THRESHOLD) return;
         drag.moved = true;
         capture(e.pointerId);
-        el.classList.add("tui-dragging");
+        el.classList.add("tuimap-dragging");
       }
       drag.samples.push({ t: now(), x: e.clientX, y: e.clientY });
       if (drag.samples.length > 5) drag.samples.shift();
@@ -908,19 +908,19 @@ export class TuiMapEngine implements MapEngineAdapter {
         // One finger stays down: carry on as a drag from where it is
         if (pointers.size >= 1) { const [id] = [...pointers.keys()]; drag = { id: id, moved: true, samples: [] }; }
         if (pointers.size < 2) pinch = null;
-        if (pointers.size === 0) { el.classList.remove("tui-dragging"); setTimeout(() => { this.suppressClick = false; }, 0); this.renderNow(); this.finish(); }
+        if (pointers.size === 0) { el.classList.remove("tuimap-dragging"); setTimeout(() => { this.suppressClick = false; }, 0); this.renderNow(); this.finish(); }
         return;
       }
       if (!drag || drag.id !== e.pointerId) return;
       const { moved, samples } = drag;
       drag = null;
-      el.classList.remove("tui-dragging");
+      el.classList.remove("tuimap-dragging");
       if (moved) {
         // The click that follows a drag must not select anything
         this.suppressClick = true;
         setTimeout(() => { this.suppressClick = false; }, 0);
         this.inertia(samples);
-      } else if (e.type === "pointerup" && !(e.target as Element).closest(`${ignore},.tui-marker,.tui-feature`)) {
+      } else if (e.type === "pointerup" && !(e.target as Element).closest(`${ignore},.tuimap-marker,.tuimap-feature`)) {
         this.closePopup();
         this.events.click(unproject(this.fromScreen(this.local(e)), 0));
       }
@@ -961,7 +961,7 @@ export class TuiMapEngine implements MapEngineAdapter {
       this.events.contextMenu(unproject(this.fromScreen(p), 0), p, () => e.preventDefault());
     });
     on("dblclick", (e) => {
-      if (this.suspended || (e.target as Element).closest(`${ignore},.tui-marker`)) return;
+      if (this.suspended || (e.target as Element).closest(`${ignore},.tuimap-marker`)) return;
       this.events.dblClick(unproject(this.fromScreen(this.local(e)), 0));
       this.stepZoom(e.shiftKey ? -1 : 1, this.local(e));
     });

@@ -31,11 +31,11 @@ describe("marker looks", () => {
     expect(marker.style.opacity).toBe("0.5"); expect(marker.style.zIndex).toBe("7"); expect(marker.classList.contains("shop")).toBe(true);
     map.marker.add({ id: "js", position: [1, 1], icon: { url: "javascript:alert(1)" } });
     expect(el.querySelector('[data-id="js"] img')).toBeNull();                          // unsafe URL is not used
-    expect(el.querySelector('[data-id="js"] .tui-pin')).not.toBeNull();                 // falls back to the default pin
+    expect(el.querySelector('[data-id="js"] .tuimap-pin')).not.toBeNull();                 // falls back to the default pin
     map.marker.add({ id: "badge", position: [2, 2], icon: { emoji: "\u{1F3E0}", size: 36, color: "#ef4444" } });
-    expect(el.querySelector('[data-id="badge"] .tui-icon-badge')!.textContent).toBe("\u{1F3E0}");
+    expect(el.querySelector('[data-id="badge"] .tuimap-icon-badge')!.textContent).toBe("\u{1F3E0}");
     map.marker.add({ id: "lab", position: [3, 3], label: "A12345" });
-    expect(el.querySelector('[data-id="lab"] .tui-pin-label')!.textContent).toBe("A12");
+    expect(el.querySelector('[data-id="lab"] .tuimap-pin-label')!.textContent).toBe("A12");
     map.marker.add({ id: "x", position: [4, 4], label: "<b>x</b>" });
     expect(el.querySelector('[data-id="x"] b')).toBeNull();                              // text, never markup
   });
@@ -48,13 +48,13 @@ describe("marker looks", () => {
     expect(el.querySelector('[data-id="m"]')).toBe(first);
     map.features.update("m", { properties: { label: "Z" } });
     expect(el.querySelector('[data-id="m"]')).not.toBe(first);
-    expect(el.querySelector('[data-id="m"] .tui-pin-label')!.textContent).toBe("Z");
+    expect(el.querySelector('[data-id="m"] .tuimap-pin-label')!.textContent).toBe("Z");
   });
   it("animation classes", () => {
     const el = sized();
     map = createMap({ container: el, center: [0, 0], zoom: 3 });
     map.marker.add({ id: "b", position: [0, 0], animation: "bounce" });
-    expect(el.querySelector('[data-id="b"]')!.classList.contains("tui-marker--bounce")).toBe(true);
+    expect(el.querySelector('[data-id="b"]')!.classList.contains("tuimap-marker--bounce")).toBe(true);
   });
 });
 
@@ -65,16 +65,16 @@ describe("tooltips and hover", () => {
     map.marker.add({ id: "m", position: [0, 0], tooltip: "<i>Head office</i>" });
     map.features.add({ id: "z", geometry: { type: "Polygon", coordinates: [[[-10, -10], [10, -10], [10, 10], [-10, -10]]] }, properties: { tooltip: "Zone A" } });
     const hover: (string | null)[] = []; map.events.on("feature:hover", (e) => hover.push(e.id));
-    const tip = el.querySelector<HTMLElement>(".tui-tooltip")!;
+    const tip = el.querySelector<HTMLElement>(".tuimap-tooltip")!;
     expect(tip.hidden).toBe(true);
     el.querySelector('[data-id="m"]')!.dispatchEvent(new MouseEvent("pointerenter", { clientX: 300, clientY: 250 }));
     expect(tip.hidden).toBe(false);
     expect(tip.textContent).toBe("<i>Head office</i>"); expect(tip.querySelector("i")).toBeNull();
     el.querySelector('[data-id="m"]')!.dispatchEvent(new MouseEvent("pointerleave"));
     expect(tip.hidden).toBe(true);
-    el.querySelector('.tui-feature[data-id="z"]')!.dispatchEvent(new MouseEvent("pointerenter", { clientX: 310, clientY: 240 }));
+    el.querySelector('.tuimap-feature[data-id="z"]')!.dispatchEvent(new MouseEvent("pointerenter", { clientX: 310, clientY: 240 }));
     expect(tip.textContent).toBe("Zone A");
-    el.querySelector('.tui-feature[data-id="z"]')!.dispatchEvent(new MouseEvent("pointerleave"));
+    el.querySelector('.tuimap-feature[data-id="z"]')!.dispatchEvent(new MouseEvent("pointerleave"));
     expect(hover).toEqual(["m", null, "z", null]);
   });
 });
@@ -95,7 +95,7 @@ describe("draggable markers", () => {
     const p = map.surface!.latLngToPoint([(f.geometry as { coordinates: number[] }).coordinates[1]!, (f.geometry as { coordinates: number[] }).coordinates[0]!]);
     expect(p.x).toBeCloseTo(380, 0); expect(p.y).toBeCloseTo(290, 0);
     m.click();                                                                        // the click that ends a drag does not open the popup
-    expect(el.querySelector(".tui-popup")).toBeNull();
+    expect(el.querySelector(".tuimap-popup")).toBeNull();
   });
   it("a press without movement is a click, and non-draggable markers do not move", () => {
     const el = sized();
@@ -163,7 +163,7 @@ describe("map events and view limits", () => {
     const plain = new WheelEvent("wheel", { deltaY: -100, clientX: 300, clientY: 250, bubbles: true, cancelable: true });
     el.dispatchEvent(plain);
     expect(plain.defaultPrevented).toBe(false);                                       // the page can scroll
-    expect(el.querySelector(".tui-gesture-hint")!.textContent).toMatch(/scroll to zoom/);
+    expect(el.querySelector(".tuimap-gesture-hint")!.textContent).toMatch(/scroll to zoom/);
     expect(map.view.getZoom()).toBe(4);
     const withCtrl = new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, clientX: 300, clientY: 250, bubbles: true, cancelable: true });
     el.dispatchEvent(withCtrl);
@@ -174,6 +174,6 @@ describe("map events and view limits", () => {
     const move = new MouseEvent("pointermove", { bubbles: true, clientX: 200, clientY: 100 }); Object.defineProperty(move, "pointerId", { value: 5 });
     el.dispatchEvent(move);
     expect(map.view.getCenter()).toEqual(centre);
-    expect(el.querySelector(".tui-gesture-hint")!.textContent).toMatch(/two fingers/);
+    expect(el.querySelector(".tuimap-gesture-hint")!.textContent).toMatch(/two fingers/);
   });
 });

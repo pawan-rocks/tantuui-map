@@ -223,10 +223,10 @@ describe("TrackingLayer", () => {
     const layer = new TrackingLayer(map, s, { animationMs: 1000 });
     s.ingest(fix("v1", 28.6, 77.2, 1000, { heading: 90, speed: 10 }));
     layer.frame(performance.now());
-    const v = el.querySelector<HTMLElement>(".tui-vehicle")!;
-    expect(v.classList.contains("tui-vehicle--moving")).toBe(true);
+    const v = el.querySelector<HTMLElement>(".tuimap-vehicle")!;
+    expect(v.classList.contains("tuimap-vehicle--moving")).toBe(true);
     expect(tx(v)).toBeCloseTo(300, 0);
-    expect(v.querySelector<HTMLElement>(".tui-vehicle-arrow")!.style.transform).toContain("rotate(90");
+    expect(v.querySelector<HTMLElement>(".tuimap-vehicle-arrow")!.style.transform).toContain("rotate(90");
     s.ingest(fix("v1", 28.6, 77.21, 2000, { heading: 90, speed: 10 }));
     const t0 = performance.now();
     layer.frame(t0 + 500);
@@ -237,9 +237,9 @@ describe("TrackingLayer", () => {
     expect(end).toBeGreaterThan(mid);
     expect(layer.getDisplayPosition("v1")![1]).toBeCloseTo(77.21, 5);
     s.remove("v1");
-    expect(el.querySelector(".tui-vehicle")).toBeNull();
+    expect(el.querySelector(".tuimap-vehicle")).toBeNull();
     layer.dispose();
-    expect(el.querySelector(".tui-track-layer")).toBeNull();
+    expect(el.querySelector(".tuimap-track-layer")).toBeNull();
   });
   it("derives heading from movement when none is reported", () => {
     const el = sized();
@@ -249,7 +249,7 @@ describe("TrackingLayer", () => {
     s.ingest(fix("v1", 28.6, 77.2, 1000));
     s.ingest(fix("v1", 28.7, 77.2, 2000)); // due north
     layer.frame(performance.now());
-    expect(el.querySelector<HTMLElement>(".tui-vehicle-arrow")!.style.transform).toMatch(/rotate\((0|359\.\d)/);
+    expect(el.querySelector<HTMLElement>(".tuimap-vehicle-arrow")!.style.transform).toMatch(/rotate\((0|359\.\d)/);
   });
   it("selects with a card of text-only details, follows, and stops following on drag", () => {
     const el = sized();
@@ -259,13 +259,13 @@ describe("TrackingLayer", () => {
     s.ingest(fix("<b>v1</b>", 28.6, 77.2, 1000, { speed: 10, heading: 45 }));
     const sel = vi.fn(), fol = vi.fn();
     layer.on("select", sel); layer.on("follow", fol);
-    el.querySelector<HTMLElement>(".tui-vehicle")!.click();
-    const card = el.querySelector<HTMLElement>(".tui-track-card")!;
+    el.querySelector<HTMLElement>(".tuimap-vehicle")!.click();
+    const card = el.querySelector<HTMLElement>(".tuimap-track-card")!;
     expect(card.hidden).toBe(false);
     expect(card.textContent).toContain("<b>v1</b>");
     expect(card.querySelector("b")).toBeNull();
     expect(card.textContent).toContain("36 km/h");
-    card.querySelector<HTMLElement>(".tui-track-card-follow")!.click();
+    card.querySelector<HTMLElement>(".tuimap-track-card-follow")!.click();
     expect(layer.followingId).toBe("<b>v1</b>");
     const down = new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 10, clientY: 10 });
     el.dispatchEvent(down);
@@ -283,12 +283,12 @@ describe("TrackingLayer", () => {
     s.addGeofence({ id: "depot", shape: { type: "circle", center: [28.6, 77.2], radius: 500 } });
     s.ingest(fix("v1", 28.6, 77.2, 1000, { speed: 5 }));
     layer.frame(performance.now());
-    expect(el.querySelector(".tui-geofence--occupied")).not.toBeNull();
+    expect(el.querySelector(".tuimap-geofence--occupied")).not.toBeNull();
     clock += 20_000; s.checkStale();
-    expect(el.querySelector(".tui-vehicle--offline")).not.toBeNull();
+    expect(el.querySelector(".tuimap-vehicle--offline")).not.toBeNull();
     s.removeGeofence("depot");
     layer.frame(performance.now());
-    expect(el.querySelector(".tui-geofence")).toBeNull();
+    expect(el.querySelector(".tuimap-geofence")).toBeNull();
     s.dispose();
   });
   it("cleans up when the map is destroyed", () => {

@@ -10,7 +10,7 @@ import {
 } from "./model.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const UI = ".tui-controls,.tui-draw-toolbar,.tui-popup,.tui-attribution,.tui-track-card,.tui-vehicle,button,a,input,select,textarea";
+const UI = ".tuimap-controls,.tuimap-draw-toolbar,.tuimap-popup,.tuimap-attribution,.tuimap-track-card,.tuimap-vehicle,button,a,input,select,textarea";
 
 /** The tools you can pick. Multi-part shapes are made with "add part" and "add hole" on an existing shape. */
 export type ToolKind = "point" | "line" | "polygon" | "rectangle" | "circle";
@@ -95,7 +95,7 @@ export class Drawing {
   private gDraft = svgEl("g");
   private gSelect = svgEl("g");
   private gHandles = svgEl("g");
-  private snapRing = svgEl("circle", { r: 9, class: "tui-draw-snap" });
+  private snapRing = svgEl("circle", { r: 9, class: "tuimap-draw-snap" });
   private tip = document.createElement("div");
   private offs: Unsubscribe[] = [];
   private removeOverlay: () => void;
@@ -122,7 +122,7 @@ export class Drawing {
   private placing = false;
   private placedAt = -1e9;
   private readonly snapPx: number;
-  /** Only what the app passed in. With no style, shapes follow the --tui-shape-* CSS variables. */
+  /** Only what the app passed in. With no style, shapes follow the --tuimap-shape-* CSS variables. */
   private readonly style: DrawStyle;
   private readonly prefix: string;
   private readonly limit: number;
@@ -138,13 +138,13 @@ export class Drawing {
     this.policy = options.selfIntersection ?? "allow";
     this.popupOpt = options.popups;
 
-    this.root.className = "tui-draw-layer";
+    this.root.className = "tuimap-draw-layer";
     this.root.style.cssText = "left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden";
-    this.svg.setAttribute("class", "tui-draw-svg");
+    this.svg.setAttribute("class", "tuimap-draw-svg");
     this.svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none";
     this.snapRing.style.display = "none";
     this.svg.append(this.gSecondary, this.gSelect, this.gDraft, this.gHandles, this.snapRing);
-    this.tip.className = "tui-draw-tip";
+    this.tip.className = "tuimap-draw-tip";
     this.tip.hidden = true;
     this.root.append(this.svg, this.tip);
     this.removeOverlay = this.surface.addOverlay(this.root, 8);
@@ -211,7 +211,7 @@ export class Drawing {
     this._mode = mode;
     this._target = mode === "select" ? null : target;
     const c = this.surface.container;
-    c.classList.toggle("tui-drawing", mode !== "select");
+    c.classList.toggle("tuimap-drawing", mode !== "select");
     c.dataset["drawMode"] = mode;
     if (mode !== "select") this.select(null);
     this.emitter.emit("mode", { mode, target: this._target });
@@ -535,7 +535,7 @@ export class Drawing {
     this.offs.forEach((fn) => fn());
     this.removeOverlay();
     const c = this.surface.container;
-    c.classList.remove("tui-drawing");
+    c.classList.remove("tuimap-drawing");
     delete c.dataset["drawMode"];
     this.emitter.clear();
   }
@@ -721,15 +721,15 @@ export class Drawing {
     this.gHandles.replaceChildren(); this.gSelect.replaceChildren();
     const shape = this.handleShape(), id = this.handleId();
     if (!shape || !id) return;
-    const body = svgEl("path", { class: "tui-draw-body", "data-role": "body", "fill-rule": "evenodd" });
+    const body = svgEl("path", { class: "tuimap-draw-body", "data-role": "body", "fill-rule": "evenodd" });
     if (shape.kind !== "point" && shape.kind !== "multipoint") {
       body.addEventListener("pointerdown", (e) => this.dragBody(e, id));
-      this.gSelect.append(svgEl("path", { class: "tui-draw-outline-halo", "data-role": "halo", "fill-rule": "evenodd" }), svgEl("path", { class: "tui-draw-outline", "data-role": "outline", "fill-rule": "evenodd" }), body);
-    } else this.gSelect.append(svgEl("path", { "data-role": "outline", class: "tui-draw-outline" }));
-    const corner = shape.kind === "rectangle" ? " tui-draw-handle--corner" : "";
+      this.gSelect.append(svgEl("path", { class: "tuimap-draw-outline-halo", "data-role": "halo", "fill-rule": "evenodd" }), svgEl("path", { class: "tuimap-draw-outline", "data-role": "outline", "fill-rule": "evenodd" }), body);
+    } else this.gSelect.append(svgEl("path", { "data-role": "outline", class: "tuimap-draw-outline" }));
+    const corner = shape.kind === "rectangle" ? " tuimap-draw-handle--corner" : "";
     for (const part of partsOf(shape)) {
       part.pts.forEach((_, i) => {
-        const h = svgEl("circle", { class: `tui-draw-handle${corner}`, r: 6, "data-role": "vertex", "data-part": `${part.id[0]}-${part.id[1]}`, "data-index": i });
+        const h = svgEl("circle", { class: `tuimap-draw-handle${corner}`, r: 6, "data-role": "vertex", "data-part": `${part.id[0]}-${part.id[1]}`, "data-index": i });
         h.addEventListener("pointerdown", (e) => this.dragVertex(e, id, part.id, i));
         h.addEventListener("dblclick", (e) => { e.stopPropagation(); this.removeVertex(i, part.id); });
         h.addEventListener("contextmenu", (e) => { e.preventDefault(); this.removeVertex(i, part.id); });
@@ -740,14 +740,14 @@ export class Drawing {
       for (const part of partsOf(shape)) {
         const edges = part.closed ? part.pts.length : part.pts.length - 1;
         for (let i = 0; i < edges; i++) {
-          const m = svgEl("circle", { class: "tui-draw-mid", r: 4.5, "data-role": "mid", "data-part": `${part.id[0]}-${part.id[1]}`, "data-index": i });
+          const m = svgEl("circle", { class: "tuimap-draw-mid", r: 4.5, "data-role": "mid", "data-part": `${part.id[0]}-${part.id[1]}`, "data-index": i });
           m.addEventListener("pointerdown", (e) => this.dragMid(e, id, part.id, i));
           this.gHandles.append(m);
         }
       }
     }
     if (shape.kind === "circle") {
-      const r = svgEl("circle", { class: "tui-draw-handle tui-draw-handle--radius", r: 6, "data-role": "radius" });
+      const r = svgEl("circle", { class: "tuimap-draw-handle tuimap-draw-handle--radius", r: 6, "data-role": "radius" });
       r.addEventListener("pointerdown", (e) => this.dragRadius(e, id));
       this.gHandles.append(r);
     }
@@ -770,7 +770,7 @@ export class Drawing {
     if (this.sel.length > 1) {
       for (const sid of this.sel) {
         const f = this.map.features.get(sid), s = f && shapeOf(f);
-        if (s) this.gSecondary.append(svgEl("path", { class: `tui-draw-outline tui-draw-outline--multi${sid === this.selectedId ? " tui-draw-outline--primary" : ""}`, d: this.pathOf(s), "fill-rule": "evenodd" }));
+        if (s) this.gSecondary.append(svgEl("path", { class: `tuimap-draw-outline tuimap-draw-outline--multi${sid === this.selectedId ? " tuimap-draw-outline--primary" : ""}`, d: this.pathOf(s), "fill-rule": "evenodd" }));
       }
     }
     const shape = this.handleShape();
@@ -779,8 +779,8 @@ export class Drawing {
     const d = this.pathOf(shape);
     for (const role of ["halo", "outline", "body"]) this.gSelect.querySelector(`[data-role="${role}"]`)?.setAttribute("d", d);
     const { warnings } = checkShape(shape);
-    this.gSelect.classList.toggle("tui-draw-invalid", this.invalidNow);
-    this.gSelect.classList.toggle("tui-draw-warning", !this.invalidNow && warnings.length > 0);
+    this.gSelect.classList.toggle("tuimap-draw-invalid", this.invalidNow);
+    this.gSelect.classList.toggle("tuimap-draw-warning", !this.invalidNow && warnings.length > 0);
     this.gHandles.querySelectorAll<SVGCircleElement>('[data-role="vertex"]').forEach((el, i) => { const p = flat[i]; if (p) { el.setAttribute("cx", p.x.toFixed(1)); el.setAttribute("cy", p.y.toFixed(1)); } });
     // Edge dots sit halfway along each edge of each part
     const mids: ScreenPoint[] = [];
@@ -887,7 +887,7 @@ export class Drawing {
     this.rebuildHandles();
     const fresh = this.gHandles.querySelector(`[data-role="vertex"][data-part="${part[0]}-${part[1]}"][data-index="${edge + 1}"]`);
     if (fresh) {
-      pressed.setAttribute("class", "tui-draw-handle"); pressed.setAttribute("data-role", "vertex"); pressed.setAttribute("data-part", `${part[0]}-${part[1]}`); pressed.setAttribute("data-index", String(edge + 1)); pressed.setAttribute("r", "6");
+      pressed.setAttribute("class", "tuimap-draw-handle"); pressed.setAttribute("data-role", "vertex"); pressed.setAttribute("data-part", `${part[0]}-${part[1]}`); pressed.setAttribute("data-index", String(edge + 1)); pressed.setAttribute("r", "6");
       fresh.replaceWith(pressed);
     }
     this.editDrag(id, e, (ev, current) => {
@@ -906,7 +906,7 @@ export class Drawing {
 
   /** The edit overlay sits above the shape, so a press that never moved is passed on as a click on the shape (popups, selection) */
   private clickThrough(id: string, at: { clientX: number; clientY: number }) {
-    const target = [...this.surface.container.querySelectorAll<HTMLElement>(".tui-feature, .tui-marker")].find((el) => el.dataset["id"] === id);
+    const target = [...this.surface.container.querySelectorAll<HTMLElement>(".tuimap-feature, .tuimap-marker")].find((el) => el.dataset["id"] === id);
     target?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: at.clientX, clientY: at.clientY, shiftKey: this.additive }));
   }
 
@@ -932,13 +932,13 @@ export class Drawing {
     if (shape) {
       const ring = shape.kind === "circle" ? circleRing(shape.center, shape.radius, 72) : shape.kind === "rectangle" ? rectangleRing(shape.a, shape.b) : shape.kind === "polygon" ? shape.ring : shape.kind === "line" ? shape.points : [];
       const closed = shape.kind !== "line";
-      const path = svgEl("path", { class: `tui-draw-draft${closed ? " tui-draw-draft--fill" : ""}`, d: ring.map((ll, i) => { const p = pt(ll); return `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join("") + (closed ? "Z" : "") });
+      const path = svgEl("path", { class: `tuimap-draw-draft${closed ? " tuimap-draw-draft--fill" : ""}`, d: ring.map((ll, i) => { const p = pt(ll); return `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join("") + (closed ? "Z" : "") });
       this.gDraft.append(path);
     }
     d.points.forEach((ll, i) => {
       const p = pt(ll);
       const first = i === 0 && d.kind === "polygon" && d.points.length >= 3;
-      this.gDraft.append(svgEl("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: first ? 8 : 5, class: `tui-draw-vertex${first ? " tui-draw-vertex--first" : ""}` }));
+      this.gDraft.append(svgEl("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: first ? 8 : 5, class: `tuimap-draw-vertex${first ? " tuimap-draw-vertex--first" : ""}` }));
     });
     const label = shape ? measure(shape).label : null;
     if (label && hover) {

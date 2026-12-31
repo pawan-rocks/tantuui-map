@@ -31,12 +31,12 @@ export function addControl(map: MapController, element: HTMLElement, position: C
   let stack = byPos.get(position);
   if (!stack) {
     const root = document.createElement("div");
-    root.className = `tui-ctrl-stack tui-ctrl-stack--${position}`;
+    root.className = `tuimap-ctrl-stack tuimap-ctrl-stack--${position}`;
     stack = { root, count: 0, remove: surface.addOverlay(root, 21) };
     byPos.set(position, stack);
   }
   stack.root.append(element);
-  element.classList.add("tui-ctrl");
+  element.classList.add("tuimap-ctrl");
   // A fixed slot: controls sort by `order` (then by when they were added), so showing or hiding one never moves another
   if (options.order !== undefined) element.style.order = String(options.order);
   for (const t of ["pointerdown", "dblclick", "wheel", "contextmenu"]) element.addEventListener(t, (e) => e.stopPropagation());
@@ -50,7 +50,7 @@ export function addControl(map: MapController, element: HTMLElement, position: C
 
 export function iconButton(label: string, icon: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "tui-ctrl-button";
+  b.type = "button"; b.className = "tuimap-ctrl-button";
   b.setAttribute("aria-label", label); b.title = label;
   b.append(controlIcon(icon));
   b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });

@@ -12,7 +12,7 @@ function sized(w = 512, h = 512) {
   document.body.append(el);
   return el;
 }
-const tiles = (el: Element) => [...el.querySelectorAll<HTMLImageElement>("img.tui-tile")].map((i) => i.getAttribute("src")!);
+const tiles = (el: Element) => [...el.querySelectorAll<HTMLImageElement>("img.tuimap-tile")].map((i) => i.getAttribute("src")!);
 const tx = (m: HTMLElement) => parseFloat(/translate\(([-\d.]+)px/.exec(m.style.transform)![1]!);
 const ty = (m: HTMLElement) => parseFloat(/translate\([-\d.]+px,\s*([-\d.]+)px/.exec(m.style.transform)![1]!);
 const until = async (cond: () => boolean, ms = 3000) => { const t = Date.now(); while (!cond()) { if (Date.now() - t > ms) throw new Error("timed out"); await new Promise((r) => setTimeout(r, 10)); } };
@@ -50,7 +50,7 @@ describe("view", () => {
     expect(map.view.getZoom()).toBeCloseTo(3.6);
     expect(zooms).toEqual([3.6]);
     expect(tiles(el).some((s) => s.includes("/4/"))).toBe(true);
-    expect(el.querySelector<HTMLElement>(".tui-tile-level:last-child")!.style.transform).toMatch(/scale\(0\.757/);
+    expect(el.querySelector<HTMLElement>(".tuimap-tile-level:last-child")!.style.transform).toMatch(/scale\(0\.757/);
   });
   it("keeps the center and clamps zoom to min/max", () => {
     const el = sized();
@@ -109,7 +109,7 @@ describe("pointer capture and layering (regressions found with real mouse input)
     const el = sized();
     map = createMap({ container: el, center: [0, 0], zoom: 3 });
     const b = document.createElement("button"); el.append(b);
-    const card = document.createElement("div"); card.className = "tui-track-card"; const inner = document.createElement("span"); card.append(inner); el.append(card);
+    const card = document.createElement("div"); card.className = "tuimap-track-card"; const inner = document.createElement("span"); card.append(inner); el.append(card);
     const capture = vi.fn(); (el as unknown as { setPointerCapture: unknown }).setPointerCapture = capture;
     for (const t of [b, inner]) { fire(t, "pointerdown", 100, 100); fire(t, "pointermove", 200, 100); fire(t, "pointerup", 200, 100); }
     expect(capture).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("pointer capture and layering (regressions found with real mouse input)
     const el = sized();
     map = createMap({ container: el, center: [0, 0], zoom: 3 });
     const z = (sel: string) => Number((el.querySelector(sel) as HTMLElement).style.zIndex);
-    expect(z(".tui-popup-pane")).toBeGreaterThan(8);          // drawing overlay is 8
+    expect(z(".tuimap-popup-pane")).toBeGreaterThan(8);          // drawing overlay is 8
   });
 });
 
@@ -202,13 +202,13 @@ describe("features", () => {
     const el = sized();
     map = createMap({ container: el, center: [28.6, 77.2], zoom: 10 });
     map.marker.add({ id: "m", position: [28.6, 77.2] });
-    const m = el.querySelector<HTMLElement>(".tui-marker")!;
+    const m = el.querySelector<HTMLElement>(".tuimap-marker")!;
     expect(tx(m)).toBeCloseTo(256, 0); expect(ty(m)).toBeCloseTo(256, 0);
     map.view.setCenter([28.6, 77.3]);
     expect(tx(m)).toBeLessThan(256);
     map.marker.move("m", [28.6, 77.3]);
     expect(tx(m)).toBeCloseTo(256, 0);
-    expect(el.querySelectorAll(".tui-marker")).toHaveLength(1);
+    expect(el.querySelectorAll(".tuimap-marker")).toHaveLength(1);
   });
   it("opens a popup on marker click, shows text only, closes with Escape and the close button", () => {
     const el = sized();
@@ -216,16 +216,16 @@ describe("features", () => {
     const clicks: string[] = [];
     map.events.on("feature:click", (e) => clicks.push(e.id));
     map.marker.add({ id: "m", position: [0, 0], popup: { content: '<img src=x onerror="alert(1)">' } });
-    el.querySelector<HTMLElement>(".tui-marker")!.click();
+    el.querySelector<HTMLElement>(".tuimap-marker")!.click();
     expect(clicks).toEqual(["m"]);
-    const popup = el.querySelector(".tui-popup")!;
+    const popup = el.querySelector(".tuimap-popup")!;
     expect(popup.textContent).toContain("<img src=x");
     expect(popup.querySelector("img")).toBeNull();
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(el.querySelector(".tui-popup")).toBeNull();
-    el.querySelector<HTMLElement>(".tui-marker")!.click();
-    el.querySelector<HTMLElement>(".tui-popup-close")!.click();
-    expect(el.querySelector(".tui-popup")).toBeNull();
+    expect(el.querySelector(".tuimap-popup")).toBeNull();
+    el.querySelector<HTMLElement>(".tuimap-marker")!.click();
+    el.querySelector<HTMLElement>(".tuimap-popup-close")!.click();
+    expect(el.querySelector(".tuimap-popup")).toBeNull();
   });
   it("keeps a caller-owned popup element alive after closing", () => {
     const el = sized();
@@ -233,9 +233,9 @@ describe("features", () => {
     const mine = document.createElement("b");
     mine.textContent = "hi";
     map.marker.add({ id: "m", position: [0, 0], popup: { content: mine } });
-    el.querySelector<HTMLElement>(".tui-marker")!.click();
-    expect(el.querySelector(".tui-popup")!.contains(mine)).toBe(true);
-    el.querySelector<HTMLElement>(".tui-popup-close")!.click();
+    el.querySelector<HTMLElement>(".tuimap-marker")!.click();
+    expect(el.querySelector(".tuimap-popup")!.contains(mine)).toBe(true);
+    el.querySelector<HTMLElement>(".tuimap-popup-close")!.click();
     expect(mine.isConnected).toBe(false);
     expect(mine.textContent).toBe("hi");
   });
@@ -243,17 +243,17 @@ describe("features", () => {
     const el = sized();
     map = createMap({ container: el, center: [0, 0], zoom: 2 });
     map.features.add({ id: "z", geometry: { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 10], [0, 0]]] }, properties: { kind: "zone", className: "my-zone bad\"><b> hot" } });
-    const g = el.querySelector(".tui-feature")!;
+    const g = el.querySelector(".tuimap-feature")!;
     expect(g.classList.contains("my-zone")).toBe(true);
     expect(g.classList.contains("hot")).toBe(true);
     expect(g.getAttribute("class")).not.toContain("<");
     expect((g as SVGGElement).dataset["kind"]).toBe("zone");
     expect((el.querySelector("path") as SVGPathElement).style.stroke).toBe("");
     map.marker.add({ id: "m", position: [1, 1], properties: { className: "pin-a" } });
-    expect(el.querySelector(".tui-marker")!.classList.contains("pin-a")).toBe(true);
+    expect(el.querySelector(".tuimap-marker")!.classList.contains("pin-a")).toBe(true);
     map.features.update("m", { properties: { className: "pin-b" } });
-    expect(el.querySelector(".tui-marker")!.classList.contains("pin-a")).toBe(false);
-    expect(el.querySelector(".tui-marker")!.classList.contains("pin-b")).toBe(true);
+    expect(el.querySelector(".tuimap-marker")!.classList.contains("pin-a")).toBe(false);
+    expect(el.querySelector(".tuimap-marker")!.classList.contains("pin-b")).toBe(true);
   });
   it("draws polygons and lines as SVG paths with checked styles, and removes them", () => {
     const el = sized();
@@ -275,16 +275,16 @@ describe("features", () => {
     map.features.setPopup("zone", "Zone A");
     const clicks: string[] = [];
     map.events.on("feature:click", (e) => clicks.push(e.id));
-    const g = el.querySelector<SVGGElement>(".tui-feature")!;
+    const g = el.querySelector<SVGGElement>(".tuimap-feature")!;
     g.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 300, clientY: 200 }));
     expect(clicks).toEqual(["zone"]);
-    const popup = el.querySelector<HTMLElement>(".tui-popup")!;
+    const popup = el.querySelector<HTMLElement>(".tuimap-popup")!;
     expect(popup.textContent).toContain("Zone A");
     const p = map.surface!.latLngToPoint(map.surface!.pointToLatLng({ x: 300, y: 200 }));
     expect(tx(popup)).toBeCloseTo(p.x, 0);
     expect(ty(popup)).toBeCloseTo(p.y - 10, 0); // tip sits 10 px above the click so a second click reaches the shape
     g.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 300, clientY: 200 }));
-    expect(el.querySelector(".tui-popup")).toBeNull();
+    expect(el.querySelector(".tuimap-popup")).toBeNull();
   });
   it("keeps vectors aligned after zooming by more than a level", () => {
     const el = sized();
@@ -299,9 +299,9 @@ describe("features", () => {
 describe("vectors stay on the map (regression: shapes drifted after zooming)", () => {
   /** Where the engine really drew the first vertex of the first path, in map pixels */
   const drawnAt = (el: Element) => {
-    const path = el.querySelector(".tui-feature path")!;
+    const path = el.querySelector(".tuimap-feature path")!;
     const [, x, y] = /M(-?[\d.]+) (-?[\d.]+)/.exec(path.getAttribute("d")!)!;
-    const [, tx, ty, k] = /translate\((-?[\d.e+-]+) (-?[\d.e+-]+)\) scale\((-?[\d.e+-]+)\)/.exec(el.querySelector(".tui-vector-pane g")!.getAttribute("transform")!)!;
+    const [, tx, ty, k] = /translate\((-?[\d.e+-]+) (-?[\d.e+-]+)\) scale\((-?[\d.e+-]+)\)/.exec(el.querySelector(".tuimap-vector-pane g")!.getAttribute("transform")!)!;
     return { x: +x! * +k! + +tx!, y: +y! * +k! + +ty! };
   };
   const expectAligned = (el: Element, m: TantuMap, when: string) => {
@@ -332,13 +332,13 @@ describe("chrome", () => {
   it("hides tiles with the layer and shows only sanitized attribution links", () => {
     const el = sized();
     map = createMap({ container: el, center: [0, 0], zoom: 2, tiles: { id: "t", url: "https://t.example/{z}/{x}/{y}", attribution: '&copy; <a href="https://osm.org">OSM</a> <a href="javascript:alert(1)">bad</a><script>x()</script><b>bold</b>' } });
-    const attr = el.querySelector(".tui-attribution")!;
+    const attr = el.querySelector(".tuimap-attribution")!;
     expect(attr.querySelectorAll("a")).toHaveLength(1);
     expect(attr.innerHTML).not.toContain("javascript");
     expect(attr.innerHTML).not.toContain("<b>");
     map.layers.setVisible("t", false);
     expect(attr.textContent).toBe("");
-    expect(el.querySelector<HTMLElement>(".tui-tile-layer")!.style.display).toBe("none");
+    expect(el.querySelector<HTMLElement>(".tuimap-tile-layer")!.style.display).toBe("none");
   });
   it("destroy removes listeners, DOM and stops animations; resize keeps the center", async () => {
     const el = sized(400, 400);
@@ -350,7 +350,7 @@ describe("chrome", () => {
     map.view.setView([0, 0], 8, { duration: 500 });
     map.destroy();
     expect(el.children).toHaveLength(0);
-    expect(el.classList.contains("tui-map")).toBe(false);
+    expect(el.classList.contains("tuimap-map")).toBe(false);
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
     await new Promise((r) => setTimeout(r, 80));
   });

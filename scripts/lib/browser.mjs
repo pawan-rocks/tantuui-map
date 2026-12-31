@@ -19,7 +19,7 @@ export async function launch({ path, sitePort, cdpPort, width = 1400, height = 8
   const close = () => procs.forEach((p) => { try { p.kill(); } catch { /* already gone */ } });
   process.on("exit", close);
   procs.push(spawn("npx", ["vite", "preview", "--config", "demo/vite.config.ts", "--host", "127.0.0.1", "--port", String(sitePort), "--strictPort"], { stdio: "ignore" }));
-  procs.push(spawn(CHROME, ["--headless=new", `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "tui-chrome-"))}`, `--window-size=${width},${height}`, "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-first-run", "about:blank"], { stdio: "ignore" }));
+  procs.push(spawn(CHROME, ["--headless=new", `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "tuimap-chrome-"))}`, `--window-size=${width},${height}`, "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-first-run", "about:blank"], { stdio: "ignore" }));
   await waitFor(() => fetch(`http://127.0.0.1:${sitePort}/studio.html`).then((r) => r.ok), 20000, "the preview server (run npm run demo:build first)");
   await waitFor(() => fetch(`http://127.0.0.1:${cdpPort}/json/version`).then((r) => r.ok), 20000, "Chrome");
   const target = await (await fetch(`http://127.0.0.1:${cdpPort}/json/new?${encodeURIComponent(`http://127.0.0.1:${sitePort}/${path}`)}`, { method: "PUT" })).json();

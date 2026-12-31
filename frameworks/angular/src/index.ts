@@ -17,7 +17,7 @@ import { createMap, type LatLng, type LatLngBounds, type MapController, type Map
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Child components are projected into a hidden box; popup content is moved into the map popup by the engine
-  template: `<div #host class="tui-map-host" style="width:100%;height:100%;min-height:200px"></div><div style="display:none"><ng-content /></div>`,
+  template: `<div #host class="tuimap-map-host" style="width:100%;height:100%;min-height:200px"></div><div style="display:none"><ng-content /></div>`,
   styles: [":host{display:block;width:100%;height:100%}"],
 })
 export class TuiMapComponent implements OnDestroy {
@@ -59,7 +59,7 @@ export class TuiMapComponent implements OnDestroy {
   constructor() {
     afterNextRender(() => {
       const created = createMap({
-        container: this.el.nativeElement.querySelector<HTMLElement>(".tui-map-host")!,
+        container: this.el.nativeElement.querySelector<HTMLElement>(".tuimap-map-host")!,
         center: this.center(), zoom: this.zoom(), minZoom: this.minZoom(), maxZoom: this.maxZoom(),
         theme: this.theme(), attributionControl: this.attributionControl(), scaleControl: this.scaleControl(), maxBounds: this.maxBounds() ?? undefined, gestureHandling: this.gestureHandling(), tiles: this.tiles(),
       });

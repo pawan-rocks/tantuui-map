@@ -102,12 +102,12 @@ function field(kind: "bool" | "num" | "range" | "text" | "color" | "select", lab
   const b = bind(o, key, after), cur = o[key];
   let el: HTMLElement;
   if (kind === "bool") { const i = h("input", { type: "checkbox", checked: Boolean(cur) }); i.onchange = () => b.set(i.checked); return row(sw(label, i)); }
-  if (kind === "select") { const s = h("select", { class: "tui-select", "aria-label": label }, ...extra.options!.map(([v, t]) => h("option", { value: v, textContent: t }))); s.value = String(cur); s.onchange = () => b.set(typeof cur === "number" ? Number(s.value) : s.value); el = s; }
-  else if (kind === "text") { const i = h("input", { class: "tui-input", type: "text", value: String(cur), "aria-label": label, placeholder: extra.hint ?? "" }); i.oninput = () => b.set(i.value); el = i; }
+  if (kind === "select") { const s = h("select", { class: "tuimap-select", "aria-label": label }, ...extra.options!.map(([v, t]) => h("option", { value: v, textContent: t }))); s.value = String(cur); s.onchange = () => b.set(typeof cur === "number" ? Number(s.value) : s.value); el = s; }
+  else if (kind === "text") { const i = h("input", { class: "tuimap-input", type: "text", value: String(cur), "aria-label": label, placeholder: extra.hint ?? "" }); i.oninput = () => b.set(i.value); el = i; }
   else if (kind === "color") { const i = h("input", { type: "color", value: String(cur), "aria-label": label }); i.oninput = () => b.set(i.value); el = i; }
   else {
     const out = h("span", { class: "note val", textContent: String(cur) });
-    const i = h("input", { type: kind === "range" ? "range" : "number", min: String(extra.min ?? 0), max: String(extra.max ?? 100), step: String(extra.step ?? 1), value: String(cur), "aria-label": label, ...(kind === "num" ? { class: "tui-input" } : {}) });
+    const i = h("input", { type: kind === "range" ? "range" : "number", min: String(extra.min ?? 0), max: String(extra.max ?? 100), step: String(extra.step ?? 1), value: String(cur), "aria-label": label, ...(kind === "num" ? { class: "tuimap-input" } : {}) });
     i.oninput = () => { out.textContent = i.value; b.set(Number(i.value)); };
     el = kind === "range" ? h("span", { class: "rng" }, i, out) : i;
   }
@@ -183,7 +183,7 @@ const groups: Record<string, HTMLElement[]> = {
       field("range", "fillOpacity", S.shape, "fillOpacity", drawShapes, { min: 0, max: 1, step: 0.05 }), field("text", "strokeDasharray", S.shape, "strokeDasharray", drawShapes, { hint: "8 6" })),
     card("Feature properties", field("text", "className", S.shape, "className", drawShapes, { hint: "my-zone" }), field("text", "tooltip", S.shape, "tooltip", drawShapes), field("text", "popup", S.shape, "popup", drawShapes),
       field("bool", "geodesic (the line bends like a great circle)", S.shape, "geodesic", drawShapes), field("bool", "interactive", S.shape, "interactive", drawShapes),
-      note("A polygon and a line share these properties. Colors in `style` win over the CSS variables (--tui-shape-stroke and the others); leave `style` out to style from CSS.")),
+      note("A polygon and a line share these properties. Colors in `style` win over the CSS variables (--tuimap-shape-stroke and the others); leave `style` out to style from CSS.")),
   ],
   points: [
     card("createPointLayer",

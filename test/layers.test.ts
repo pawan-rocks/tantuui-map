@@ -71,7 +71,7 @@ describe("point layer (canvas)", () => {
     expect(arcs).toHaveBeenCalledTimes(10);
     expect(layer.stats()).toMatchObject({ total: 11, drawn: 10, renderer: "canvas", clustered: false });
     layer.destroy();
-    expect(el.querySelector(".tui-point-layer")).toBeNull();
+    expect(el.querySelector(".tuimap-point-layer")).toBeNull();
   });
   it("clusters at low zoom and shows counts, then splits when zoomed in", () => {
     const el = sized();
@@ -129,8 +129,8 @@ describe("point layer (canvas)", () => {
     map = createMap({ container: el, center: [20, 77], zoom: 8 });
     const layer = createPointLayer(map, { renderer: "canvas" });
     layer.setVisible(false);
-    expect(el.querySelector<HTMLElement>(".tui-point-layer")!.style.display).toBe("none");
+    expect(el.querySelector<HTMLElement>(".tuimap-point-layer")!.style.display).toBe("none");
     layer.setVisible(true);
-    expect(el.querySelector<HTMLElement>(".tui-point-layer")!.style.display).toBe("");
+    expect(el.querySelector<HTMLElement>(".tuimap-point-layer")!.style.display).toBe("");
   });
 });

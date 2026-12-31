@@ -55,7 +55,7 @@ describe("drawing tools", () => {
     d.setMode("line");
     click(300, 300); click(500, 300);
     ptr(el, "pointermove", 600, 300);
-    expect(el.querySelector<HTMLElement>(".tui-draw-tip")!.textContent).toMatch(/\d+ m|km/);
+    expect(el.querySelector<HTMLElement>(".tuimap-draw-tip")!.textContent).toMatch(/\d+ m|km/);
     click(600, 300); click(600, 300);
     const f = map!.features.list()[0]!;
     expect(f.geometry.type).toBe("LineString");
@@ -218,7 +218,7 @@ describe("editing", () => {
     d.setMode("point"); click(100, 100);
     expect(d.selectedId).not.toBe(a.id);
     await new Promise((r) => setTimeout(r, 80));
-    el.querySelector<SVGGElement>(".tui-feature")!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 400, clientY: 300 }));
+    el.querySelector<SVGGElement>(".tuimap-feature")!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 400, clientY: 300 }));
     expect(d.selectedId).toBe(a.id);
     click(50, 500);
     expect(d.selectedId).toBeNull();
@@ -229,10 +229,10 @@ describe("editing", () => {
     expect(f.properties["style"]).toBeUndefined();
     d.setStyle(f.id, { stroke: "#ff0000" });
     expect((map!.features.get(f.id)!.properties["style"] as { stroke: string }).stroke).toBe("#ff0000");
-    expect(el.querySelector<SVGPathElement>(".tui-feature path")!.style.stroke).toBe("rgb(255, 0, 0)");
+    expect(el.querySelector<SVGPathElement>(".tuimap-feature path")!.style.stroke).toBe("rgb(255, 0, 0)");
     d.undo();
     expect(map!.features.get(f.id)!.properties["style"]).toBeUndefined();
-    expect(el.querySelector<SVGPathElement>(".tui-feature path")!.style.stroke).toBe("");
+    expect(el.querySelector<SVGPathElement>(".tuimap-feature path")!.style.stroke).toBe("");
   });
   it("applies the style option to new shapes when the app asks for one", () => {
     setup({ style: { stroke: "#00aa00", fillOpacity: 0.5 } });
@@ -319,14 +319,14 @@ describe("holes, parts, multi-selection and boolean operations", () => {
     const a = drawPoly([[100, 100], [400, 100], [400, 400], [100, 400]]);
     const b = drawPoly([[300, 250], [600, 250], [600, 500], [300, 500]]);
     await new Promise((r) => setTimeout(r, 80));
-    const g = (id: string) => el.querySelector<SVGGElement>(`.tui-feature[data-id="${id}"]`)!;
+    const g = (id: string) => el.querySelector<SVGGElement>(`.tuimap-feature[data-id="${id}"]`)!;
     el.dispatchEvent(Object.assign(new MouseEvent("pointerdown", { bubbles: true, clientX: 200, clientY: 200 }), { pointerId: 1 }));
     g(a.id).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 200, clientY: 200 }));
     el.dispatchEvent(Object.assign(new MouseEvent("pointerdown", { bubbles: true, shiftKey: true, clientX: 500, clientY: 400 }), { pointerId: 1 }));
     g(b.id).dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true, clientX: 500, clientY: 400 }));
     expect(d.selection).toEqual([a.id, b.id]);
     expect(el.querySelectorAll('[data-role="vertex"]')).toHaveLength(0);          // no handles for a multi-selection
-    expect(el.querySelectorAll(".tui-draw-outline--multi")).toHaveLength(2);
+    expect(el.querySelectorAll(".tuimap-draw-outline--multi")).toHaveLength(2);
     const area = (id: string) => measure(shapeOf(map!.features.get(id)!)!).area!;
     const aArea = area(a.id), bArea = area(b.id);
     const merged = d.combine("union")!;
@@ -364,13 +364,13 @@ describe("holes, parts, multi-selection and boolean operations", () => {
   it("toolbar shows hole, part, fix and merge actions only when they apply", async () => {
     setup();
     const bar = createDrawToolbar(map!, d); 
-    const labels = () => [...el.querySelectorAll<HTMLButtonElement>(".tui-draw-context button")].map((b) => b.textContent);
-    expect(el.querySelector<HTMLElement>(".tui-draw-context")!.hidden).toBe(true);
+    const labels = () => [...el.querySelectorAll<HTMLButtonElement>(".tuimap-draw-context button")].map((b) => b.textContent);
+    expect(el.querySelector<HTMLElement>(".tuimap-draw-context")!.hidden).toBe(true);
     const a = drawPoly([[100, 100], [400, 100], [400, 400], [100, 400]]);
     expect(labels()).toEqual(["Add hole", "Add part"]);
     el.querySelector<HTMLButtonElement>('[aria-label="Cut a hole in the selected area"]')!.click();
     expect(labels()).toEqual(["Cancel"]);
-    expect(el.querySelector(".tui-draw-hint")!.textContent).toMatch(/outline the hole/);
+    expect(el.querySelector(".tuimap-draw-hint")!.textContent).toMatch(/outline the hole/);
     key("Escape"); key("Escape");
     d.select(a.id);
     const b = drawPoly([[300, 250], [600, 250], [600, 500], [300, 500]]);
@@ -430,11 +430,11 @@ describe("selection and cleanup", () => {
     d.setMode("rectangle"); click(500, 100); click(700, 250);
     const b = map!.features.list().at(-1)!;
     await new Promise((r) => setTimeout(r, 80));
-    el.querySelector<SVGGElement>(`.tui-feature[data-id="${a.id}"]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 350, clientY: 260 }));
+    el.querySelector<SVGGElement>(`.tuimap-feature[data-id="${a.id}"]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 350, clientY: 260 }));
     expect(d.selectedId).toBe(a.id);
     expect(el.querySelectorAll('[data-role="vertex"]')).toHaveLength(4);
     expect(el.querySelectorAll('[data-role="outline"]')).toHaveLength(1);
-    el.querySelector<SVGGElement>(`.tui-feature[data-id="${b.id}"]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 600, clientY: 180 }));
+    el.querySelector<SVGGElement>(`.tuimap-feature[data-id="${b.id}"]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 600, clientY: 180 }));
     expect(d.selectedId).toBe(b.id);
     expect(el.querySelectorAll('[data-role="outline"]')).toHaveLength(1);
     // the other shape is untouched
@@ -450,16 +450,16 @@ describe("selection and cleanup", () => {
     expect(d.selectedId).toBeNull();
     expect(el.querySelectorAll('[data-role]')).toHaveLength(0);
     expect(map!.features.get(f.id)).toBeDefined();
-    expect(el.querySelectorAll(".tui-feature")).toHaveLength(1);
+    expect(el.querySelectorAll(".tuimap-feature")).toHaveLength(1);
   });
   it("hides the snap indicator once a shape is finished or the tool changes", () => {
     setup();
     drawSquare(el, d as never);
     d.setMode("polygon"); click(250, 160);               // start near an existing vertex so it snaps
     ptr(el, "pointermove", 252, 162);
-    expect(el.querySelector<SVGElement>(".tui-draw-snap")!.style.display).toBe("");
+    expect(el.querySelector<SVGElement>(".tuimap-draw-snap")!.style.display).toBe("");
     d.setMode("select");
-    expect(el.querySelector<SVGElement>(".tui-draw-snap")!.style.display).toBe("none");
+    expect(el.querySelector<SVGElement>(".tuimap-draw-snap")!.style.display).toBe("none");
   });
 });
 
@@ -472,9 +472,9 @@ describe("click-through and layering", () => {
     const clicks: string[] = []; map!.events.on("feature:click", (e) => clicks.push(e.id));
     ptr(handle("body"), "pointerdown", 400, 300); ptr(document, "pointerup", 400, 300);
     expect(clicks).toEqual([f.id]);
-    expect(el.querySelector(".tui-popup")).not.toBeNull();
+    expect(el.querySelector(".tuimap-popup")).not.toBeNull();
     ptr(handle("body"), "pointerdown", 400, 300); ptr(document, "pointerup", 400, 300);
-    expect(el.querySelector(".tui-popup")).toBeNull();
+    expect(el.querySelector(".tuimap-popup")).toBeNull();
   });
   it("ignores right and middle button presses on handles", () => {
     setup();
@@ -486,9 +486,9 @@ describe("click-through and layering", () => {
   it("drawing tools see through markers, vehicles and shapes", () => {
     setup();
     d.setMode("polygon");
-    expect(el.classList.contains("tui-drawing")).toBe(true);
+    expect(el.classList.contains("tuimap-drawing")).toBe(true);
     d.setMode("select");
-    expect(el.classList.contains("tui-drawing")).toBe(false);
+    expect(el.classList.contains("tuimap-drawing")).toBe(false);
   });
 });
 
@@ -536,7 +536,7 @@ describe("GeoJSON and lifecycle", () => {
     d.select("x");
     expect(d.selectedId).toBe("x");
     d.dispose();
-    expect(el.querySelector(".tui-draw-layer")).toBeNull();
+    expect(el.querySelector(".tuimap-draw-layer")).toBeNull();
     key("p");
     expect(d.mode).toBe("select");
   });
@@ -551,11 +551,11 @@ describe("toolbar", () => {
     expect(btn("Undo").disabled).toBe(true);
     btn("Draw a polygon").click();
     expect(btn("Draw a polygon").getAttribute("aria-pressed")).toBe("true");
-    expect(el.querySelector(".tui-draw-hint")!.textContent).toMatch(/start a polygon/);
+    expect(el.querySelector(".tuimap-draw-hint")!.textContent).toMatch(/start a polygon/);
     click(300, 200);
-    expect(el.querySelector(".tui-draw-hint")!.textContent).toMatch(/Click to add corners/);
+    expect(el.querySelector(".tuimap-draw-hint")!.textContent).toMatch(/Click to add corners/);
     key("Enter");
-    expect(el.querySelector(".tui-draw-hint")!.textContent).toMatch(/Add more points/);
+    expect(el.querySelector(".tuimap-draw-hint")!.textContent).toMatch(/Add more points/);
     key("Escape");
     sq.forEach(([x, y]) => click(x, y)); key("Enter");
     expect(btn("Undo").disabled).toBe(false);
@@ -565,6 +565,79 @@ describe("toolbar", () => {
     btn("Undo").click();
     expect(map!.features.list()).toHaveLength(1);
     bar.destroy();
-    expect(el.querySelector(".tui-draw-toolbar")).toBeNull();
+    expect(el.querySelector(".tuimap-draw-toolbar")).toBeNull();
+  });
+  it("can sit at the left, right and corners, with the hint opening only on hover or focus", () => {
+    setup();
+    for (const pos of ["top-left", "top-right", "bottom-left", "bottom-right", "bottom-center", "left", "right"] as const) {
+      const bar = createDrawToolbar(map!, d, { position: pos });
+      expect(el.querySelector(".tuimap-draw-toolbar")!.classList.contains(`tuimap-draw-toolbar--${pos}`)).toBe(true);
+      bar.destroy();
+    }
+    const bar = createDrawToolbar(map!, d);
+    const root = el.querySelector<HTMLElement>(".tuimap-draw-toolbar")!;
+    expect(root.classList.contains("tuimap-draw-toolbar--hints-hover")).toBe(true);
+    expect(root.classList.contains("tuimap-draw-toolbar--hint-open")).toBe(false);
+    root.dispatchEvent(new Event("pointerenter"));
+    expect(root.classList.contains("tuimap-draw-toolbar--hint-open")).toBe(true);
+    root.dispatchEvent(new Event("pointerleave"));
+    expect(root.classList.contains("tuimap-draw-toolbar--hint-open")).toBe(false);
+    root.querySelector("button")!.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(root.classList.contains("tuimap-draw-toolbar--hint-open")).toBe(true);
+    bar.destroy();
+    const always = createDrawToolbar(map!, d, { hints: "always" });
+    expect(el.querySelector(".tuimap-draw-toolbar")!.classList.contains("tuimap-draw-toolbar--hints-always")).toBe(true);
+    always.destroy();
+    const off = createDrawToolbar(map!, d, { hints: false });
+    expect(el.querySelector<HTMLElement>(".tuimap-draw-hint")!.hidden).toBe(true);
+    off.destroy();
+  });
+  it("opens the hint by itself when a shape is invalid, then closes it", () => {
+    vi.useFakeTimers();
+    try {
+      setup();
+      const bar = createDrawToolbar(map!, d);
+      const root = el.querySelector<HTMLElement>(".tuimap-draw-toolbar")!;
+      d.setMode("polygon"); click(300, 200); click(400, 200); key("Enter");
+      expect(root.classList.contains("tuimap-draw-toolbar--hint-open")).toBe(true);
+      vi.advanceTimersByTime(3000);
+      expect(root.classList.contains("tuimap-draw-toolbar--hint-open")).toBe(false);
+      bar.destroy();
+    } finally { vi.useRealTimers(); }
+  });
+  it("takes your own buttons, icons, labels, class and mount element", () => {
+    setup();
+    const mount = document.createElement("section");
+    document.body.append(mount);
+    const seen: string[] = [];
+    const bar = createDrawToolbar(map!, d, {
+      mount, className: "my-bar", position: "left",
+      labels: { polygon: "Polygone" },
+      icons: { circle: ["M2 2h20v20H2z"], rectangle: () => Object.assign(document.createElement("i"), { className: "my-icon" }) },
+      renderButton: (b) => {
+        seen.push(b.id);
+        if (b.id === "undo") { const own = document.createElement("a"); own.className = "own-undo"; own.setAttribute("role", "button"); return own; }
+        if (b.id === "line") b.element.classList.add("tweaked");
+      },
+    });
+    expect(mount.contains(bar.element)).toBe(true);
+    expect(el.querySelector(".tuimap-draw-toolbar")).toBeNull();           // not on the map
+    expect(bar.element.classList.contains("my-bar")).toBe(true);
+    expect(seen).toEqual(expect.arrayContaining(["select", "point", "line", "polygon", "rectangle", "circle", "undo", "redo", "delete"]));
+    expect(bar.element.querySelector('[aria-label="Polygone"]')).not.toBeNull();
+    expect(bar.element.querySelector(".my-icon")).not.toBeNull();
+    expect(bar.element.querySelector('[data-tuimap-tool="circle"] path')!.getAttribute("d")).toBe("M2 2h20v20H2z");
+    expect(bar.element.querySelector('[data-tuimap-tool="line"]')!.classList.contains("tweaked")).toBe(true);
+    const undo = bar.element.querySelector<HTMLElement>(".own-undo")!;
+    expect(undo.getAttribute("aria-disabled")).toBe("true");              // nothing to undo yet
+    undo.click();                                                          // ignored while disabled
+    drawSquare();
+    expect(undo.getAttribute("aria-disabled")).toBe("false");
+    undo.click();
+    expect(map!.features.list()).toHaveLength(0);
+    bar.element.querySelector<HTMLElement>('[data-tuimap-tool="polygon"]')!.click();
+    expect(bar.element.querySelector('[data-tuimap-tool="polygon"]')!.getAttribute("aria-pressed")).toBe("true");
+    bar.destroy();
+    expect(mount.querySelector(".tuimap-draw-toolbar")).toBeNull();
   });
 });

@@ -307,7 +307,7 @@ class PointLayerImpl implements PointLayer {
     if (!map.surface) throw new Error("point layers need an engine with a surface (the default TuiMapEngine has one)");
     this.surface = map.surface;
     this.pendingKind = options.renderer === "webgl" ? "webgl" : "canvas";
-    this.host.className = "tui-point-layer";
+    this.host.className = "tuimap-point-layer";
     this.host.style.cssText = "left:0;top:0;width:100%;height:100%;pointer-events:none";
     this.removeOverlay = this.surface.addOverlay(this.host, options.zIndex ?? 3);
     this.useRenderer(this.pendingKind);
@@ -321,7 +321,7 @@ class PointLayerImpl implements PointLayer {
     // Capture phase: a click on a point or cluster belongs to the point layer even when a shape (an India region, a polygon) lies under it.
     // A shape's own click handler stops the event, so a bubbling listener would never hear it.
     c.addEventListener("click", click, true);
-    this.offs.push(() => { c.removeEventListener("pointermove", move); c.removeEventListener("click", click, true); c.classList.remove("tui-over-point"); });
+    this.offs.push(() => { c.removeEventListener("pointermove", move); c.removeEventListener("click", click, true); c.classList.remove("tuimap-over-point"); });
   }
 
   get renderer(): "canvas" | "webgl" { return this.r.kind; }
@@ -428,7 +428,7 @@ class PointLayerImpl implements PointLayer {
     const idx = hit ? (hit.cluster && hit.cluster.count > 1 ? -1 : hit.index) : -2;
     this.surface.container.style.cursor = hit ? "pointer" : "";
     // While the pointer is on a point or cluster, shapes under it ignore the pointer (no hover, tooltip or selection through the cluster)
-    this.surface.container.classList.toggle("tui-over-point", !!hit);
+    this.surface.container.classList.toggle("tuimap-over-point", !!hit);
     if (idx === this.hoverIndex) return;
     this.hoverIndex = idx;
     this.emit("hover", idx >= 0 ? this.toEvent(idx) : null);
@@ -436,7 +436,7 @@ class PointLayerImpl implements PointLayer {
 
   private onClick(e: MouseEvent) {
     // Something earlier (the drawing tool, a control) already claimed this click
-    if (e.cancelBubble || !this.visible || !this.data.count || (e.target as Element).closest(".tui-marker,.tui-controls,.tui-ctrl,.tui-popup,.tui-menu,.tui-draw-toolbar,.tui-track-card,.tui-vehicle,.tui-attribution,button,a,input,select,textarea")) return;
+    if (e.cancelBubble || !this.visible || !this.data.count || (e.target as Element).closest(".tuimap-marker,.tuimap-controls,.tuimap-ctrl,.tuimap-popup,.tuimap-menu,.tuimap-draw-toolbar,.tuimap-track-card,.tuimap-vehicle,.tuimap-attribution,button,a,input,select,textarea")) return;
     const r = this.surface.container.getBoundingClientRect();
     const hit = this.nearest(e.clientX - r.left, e.clientY - r.top);
     if (!hit) return;

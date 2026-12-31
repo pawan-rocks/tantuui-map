@@ -119,7 +119,7 @@ export function mountTools({ map, root }: ToolsContext) {
   heatRadius.oninput = () => heat?.setOptions({ radius: Number(heatRadius.value) });
   const planOpacity = h("input", { type: "range", min: "0", max: "1", step: "0.05", value: "0.8", "aria-label": "Overlay opacity" });
   planOpacity.oninput = () => overlay?.setOpacity(Number(planOpacity.value));
-  const urlInput = h("input", { class: "tui-input", type: "text", placeholder: "https://\u2026/data.geojson", "aria-label": "GeoJSON URL" });
+  const urlInput = h("input", { class: "tuimap-input", type: "text", placeholder: "https://\u2026/data.geojson", "aria-label": "GeoJSON URL" });
   const layers = [
     toggle("Heatmap (6,000 weighted points)", () => {
       heat = createHeatmapLayer(map, { radius: Number(heatRadius.value), blur: 15 });

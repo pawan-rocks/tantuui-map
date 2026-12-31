@@ -108,10 +108,10 @@ export function formatDuration(seconds: number): string {
 
 export interface ShownRoute { ids: readonly FeatureId[]; bounds: LatLngBounds; fit(options?: { padding?: number; animate?: boolean }): void; remove(): void }
 
-/** Draw a route on the map: the line, plus A and B markers. Style it with CSS (`.tui-route`) or the --tui-shape-* variables. */
+/** Draw a route on the map: the line, plus A and B markers. Style it with CSS (`.tuimap-route`) or the --tuimap-shape-* variables. */
 export function showRoute(map: MapController, route: RouteResult, options: { id?: string; className?: string; markers?: boolean; style?: Record<string, unknown> } = {}): ShownRoute {
   const id = options.id ?? `route-${Date.now().toString(36)}`;
-  const line = map.features.add({ id: `${id}-line`, geometry: { type: "LineString", coordinates: route.geometry.map((p) => [p[1], p[0]]) }, properties: { kind: "route", className: ["tui-route", options.className].filter(Boolean).join(" "), interactive: false, style: { strokeWidth: 5, ...options.style } }, interactive: false });
+  const line = map.features.add({ id: `${id}-line`, geometry: { type: "LineString", coordinates: route.geometry.map((p) => [p[1], p[0]]) }, properties: { kind: "route", className: ["tuimap-route", options.className].filter(Boolean).join(" "), interactive: false, style: { strokeWidth: 5, ...options.style } }, interactive: false });
   const ids: FeatureId[] = [line.id];
   if (options.markers !== false && route.geometry.length) {
     const ends: [string, LatLng, string][] = [["A", route.geometry[0], "#16a34a"], ["B", route.geometry[route.geometry.length - 1], "#dc2626"]];

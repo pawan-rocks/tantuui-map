@@ -106,14 +106,14 @@ describe("drawing: names, popups, files, zoom, geofences", () => {
     d.rename(c, "   "); expect(d.nameOf(c)).toBe("Warehouse");
     expect(d.exportGeoJSON().features.find((f) => f.id === c)!.properties!["name"]).toBe("Warehouse");
     m.surface!.container.querySelector<SVGGElement>(`[data-id="${c}"]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(m.surface!.container.querySelector(".tui-popup-box")?.textContent).toMatch(/Warehouse: r 1\.00 km/);
+    expect(m.surface!.container.querySelector(".tuimap-popup-box")?.textContent).toMatch(/Warehouse: r 1\.00 km/);
     d.dispose();
   });
   it("writes your popup text when you give a format", () => {
     const m = make(); const d = createDrawing(m, { popups: { format: (i) => `${i.kind}!${i.name}` } });
     const c = d.create({ kind: "circle", center: [28.6, 77.2], radius: 1000 })!.id;
     m.surface!.container.querySelector<SVGGElement>(`[data-id="${c}"]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(m.surface!.container.querySelector(".tui-popup-box")?.textContent).toContain("circle!Circle 1"); d.dispose();
+    expect(m.surface!.container.querySelector(".tuimap-popup-box")?.textContent).toContain("circle!Circle 1"); d.dispose();
   });
   it("imports a GeoJSON file, reports a bad one, and zooms to what it added", async () => {
     const m = make(); const d = createDrawing(m);
@@ -152,13 +152,13 @@ describe("directions control", () => {
     dir.on("route", (x) => routes.push(x.distance));
     dir.setStart([28.6, 77.2]); expect(r.calls).toHaveLength(0); expect(m.features.get("dir-start")).toBeDefined();
     dir.setEnd([28.7, 77.3]); await wait(); expect(routes).toHaveLength(1); expect(dir.route?.summary).toBe("Ring Road");
-    expect(m.surface!.container.querySelector(".tui-dir-summary")?.textContent).toContain("Ring Road");
-    expect(m.surface!.container.querySelectorAll(".tui-dir-steps li")).toHaveLength(1);
+    expect(m.surface!.container.querySelector(".tuimap-dir-summary")?.textContent).toContain("Ring Road");
+    expect(m.surface!.container.querySelectorAll(".tuimap-dir-steps li")).toHaveLength(1);
     m.features.update("dir-end", { geometry: { type: "Point", coordinates: [77.4, 28.8] } });
     dir.setMode("walking"); await wait(); expect(r.calls.at(-1)![1]).toBe("walking");
     dir.swap(); expect(dir.start).toEqual([28.7, 77.3]); await wait();
     dir.clear(); expect(m.features.get("dir-start")).toBeUndefined(); expect(dir.route).toBeNull();
-    dir.destroy(); expect(m.surface!.container.querySelector(".tui-dir")).toBeNull();
+    dir.destroy(); expect(m.surface!.container.querySelector(".tuimap-dir")).toBeNull();
   });
   it("picks points from clicks on the map, can run without any UI, and reports a failing router", async () => {
     const m = make();
@@ -167,13 +167,13 @@ describe("directions control", () => {
     dir.on("error", (e) => errors.push(e.message));
     dir.pick("start"); expect(m.surface!.container.style.cursor).toBe("crosshair");
     dir.setStart([28.6, 77.2]); dir.setEnd([28.7, 77.3]); await wait(); expect(errors).toEqual(["no road"]);
-    expect(m.surface!.container.querySelector(".tui-dir")).toBeNull();
+    expect(m.surface!.container.querySelector(".tuimap-dir")).toBeNull();
     dir.destroy();
   });
   it("can sit inside your own element", () => {
     const m = make(); const host = document.createElement("div"); document.body.append(host);
     const dir = createDirectionsControl(m, { router: router(), mount: host });
-    expect(host.querySelector(".tui-dir.tui-dir--embedded")).not.toBeNull(); dir.destroy(); expect(host.querySelector(".tui-dir")).toBeNull();
+    expect(host.querySelector(".tuimap-dir.tuimap-dir--embedded")).not.toBeNull(); dir.destroy(); expect(host.querySelector(".tuimap-dir")).toBeNull();
   });
 });
 
@@ -181,7 +181,7 @@ describe("control slots", () => {
   it("keeps every control in its own slot when another is shown or hidden", () => {
     const m = make();
     const fs = createFullscreenControl(m, { position: "top-right" }), loc = createLocateControl(m, { position: "top-right" }), bm = createBasemapControl(m, { position: "top-right", options: [{ id: "a", label: "A", tiles: "osm" }] });
-    const stack = () => m.surface!.container.querySelector(".tui-ctrl-stack--top-right")!;
+    const stack = () => m.surface!.container.querySelector(".tuimap-ctrl-stack--top-right")!;
     const orders = [fs.element, loc.element, bm.element].map((e) => Number(e.style.order));
     expect(orders).toEqual([...orders].sort((a, b) => a - b)); expect(new Set(orders).size).toBe(3);
     fs.setVisible(false);

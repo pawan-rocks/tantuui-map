@@ -73,12 +73,12 @@ export const CHECKS: Check[] = [
   { id: "tiles", group: "Map", name: "Tiles load from the server", async run(c) {
     if (!navigator.onLine) skip("offline");
     const { el } = c.mount({ tiles: "osm" });
-    await until(() => !!el.querySelector(".tui-tile-loaded"), 9000, "a tile to load");
-    return `${el.querySelectorAll(".tui-tile-loaded").length} tiles loaded`;
+    await until(() => !!el.querySelector(".tuimap-tile-loaded"), 9000, "a tile to load");
+    return `${el.querySelectorAll(".tuimap-tile-loaded").length} tiles loaded`;
   } },
   { id: "tile-urls", group: "Map", name: "Tile URLs use z/x/y and wrap", async run(c) {
     const { el } = c.mount({ center: [0, 0], zoom: 2, tiles: { id: "t", url: "https://t.test/{z}/{x}/{y}.png", attribution: "a" } });
-    const urls = [...el.querySelectorAll<HTMLImageElement>("img.tui-tile")].map((i) => i.getAttribute("src")!);
+    const urls = [...el.querySelectorAll<HTMLImageElement>("img.tuimap-tile")].map((i) => i.getAttribute("src")!);
     assert(urls.length >= 4 && urls.every((u) => /^https:\/\/t\.test\/\d\/\d+\/\d+\.png$/.test(u)), `bad urls: ${urls.slice(0, 2)}`);
     return `${urls.length} tiles requested`;
   } },
@@ -185,26 +185,26 @@ export const CHECKS: Check[] = [
   } },
   { id: "scale", group: "Map", name: "Scale bar shows a round distance", async run(c) {
     const { el } = c.mount();
-    const t = el.querySelector(".tui-scale")?.textContent ?? "";
+    const t = el.querySelector(".tuimap-scale")?.textContent ?? "";
     assert(/^(1|2|5)0*\s?(m|km)$/.test(t), `unexpected scale "${t}"`);
     return t;
   } },
   { id: "popup-text", group: "Map", name: "Marker popup renders text, never HTML", async run(c) {
     const { el, map } = c.mount();
     map.marker.add({ id: "m", position: [28.6139, 77.209], popup: { content: '<img src=x onerror="window.__xss=1">' } });
-    el.querySelector<HTMLElement>(".tui-marker")!.click();
+    el.querySelector<HTMLElement>(".tuimap-marker")!.click();
     await sleep(30);
-    assert(el.querySelector(".tui-popup-body img") === null, "HTML was parsed");
+    assert(el.querySelector(".tuimap-popup-body img") === null, "HTML was parsed");
     assert(!(window as unknown as { __xss?: number }).__xss, "script ran");
-    assert(el.querySelector(".tui-popup")!.textContent!.includes("<img"), "text missing");
+    assert(el.querySelector(".tuimap-popup")!.textContent!.includes("<img"), "text missing");
   } },
   { id: "poly-popup", group: "Map", name: "Popup opens on a polygon at the click point", async run(c) {
     const { el, map } = c.mount();
     map.features.add({ id: "z", geometry: { type: "Polygon", coordinates: [[[77.1, 28.5], [77.3, 28.5], [77.3, 28.7], [77.1, 28.7], [77.1, 28.5]]] } });
     map.features.setPopup("z", "Zone");
     const p = P(el, 380, 250);
-    el.querySelector(".tui-feature")!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: p.x, clientY: p.y }));
-    const pop = el.querySelector<HTMLElement>(".tui-popup")!;
+    el.querySelector(".tuimap-feature")!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: p.x, clientY: p.y }));
+    const pop = el.querySelector<HTMLElement>(".tuimap-popup")!;
     assert(pop?.textContent?.includes("Zone"), "popup did not open");
     const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px/.exec(pop.style.transform)!;
     near(+m[1]!, 380, 1.5, "popup x"); near(+m[2]!, 240, 1.5, "popup y (10 px above the click)");
@@ -213,7 +213,7 @@ export const CHECKS: Check[] = [
     const { el, map } = c.mount();
     map.features.add({ id: "p", geometry: { type: "Polygon", coordinates: [[[77.19, 28.62], [77.23, 28.62], [77.22, 28.60], [77.19, 28.62]]] } });
     const drift = () => {
-      const r = el.getBoundingClientRect(), b = el.querySelector(".tui-feature path")!.getBoundingClientRect();
+      const r = el.getBoundingClientRect(), b = el.querySelector(".tuimap-feature path")!.getBoundingClientRect();
       const pts = [[28.62, 77.19], [28.62, 77.23], [28.60, 77.22]].map(([la, ln]) => pt(map, [la!, ln!]));
       const want = [Math.min(...pts.map((q) => q.x)) + r.left, Math.min(...pts.map((q) => q.y)) + r.top, Math.max(...pts.map((q) => q.x)) + r.left, Math.max(...pts.map((q) => q.y)) + r.top];
       return Math.max(...[b.left, b.top, b.right, b.bottom].map((v, i) => Math.abs(v - want[i]!)));
@@ -229,10 +229,10 @@ export const CHECKS: Check[] = [
   { id: "css-vars", group: "Map", name: "App CSS controls shape colors (CSS variables, className)", async run(c) {
     const { el, map } = c.mount();
     map.features.add({ id: "p", geometry: { type: "Polygon", coordinates: [[[77.19, 28.62], [77.23, 28.62], [77.22, 28.60], [77.19, 28.62]]] }, properties: { className: "app-zone" } });
-    const path = el.querySelector(".tui-feature path")!, stroke = () => getComputedStyle(path).stroke;
+    const path = el.querySelector(".tuimap-feature path")!, stroke = () => getComputedStyle(path).stroke;
     const before = stroke();
-    el.style.setProperty("--tui-shape-stroke", "rgb(10, 200, 30)");
-    assert(stroke() === "rgb(10, 200, 30)" && stroke() !== before, `--tui-shape-stroke did not apply (${stroke()})`);
+    el.style.setProperty("--tuimap-shape-stroke", "rgb(10, 200, 30)");
+    assert(stroke() === "rgb(10, 200, 30)" && stroke() !== before, `--tuimap-shape-stroke did not apply (${stroke()})`);
     const style = document.createElement("style"); style.textContent = ".app-zone path { stroke: rgb(200, 0, 100) !important; }"; document.head.append(style); c.defer(() => style.remove());
     assert(stroke() === "rgb(200, 0, 100)", "app class rule did not apply");
   } },
@@ -278,7 +278,7 @@ export const CHECKS: Check[] = [
     const { el, map } = c.mount(); const d = createDrawing(map); c.defer(() => d.dispose());
     d.setMode("line"); click(el, 200, 280);
     const p = P(el, 500, 280); ptr(el, "pointermove", p.x, p.y);
-    const tip = el.querySelector<HTMLElement>(".tui-draw-tip")!;
+    const tip = el.querySelector<HTMLElement>(".tuimap-draw-tip")!;
     assert(!tip.hidden && /\d/.test(tip.textContent!), "no measurement tip");
     return tip.textContent!;
   } },
@@ -365,7 +365,7 @@ export const CHECKS: Check[] = [
     const { el, map } = c.mount(); const d = createDrawing(map); c.defer(() => d.dispose());
     drawSquare(el, d); const id = d.selectedId!;
     d.setStyle(id, { stroke: "#ff0000" });
-    assert(getComputedStyle(el.querySelector(".tui-feature path")!).stroke === "rgb(255, 0, 0)", "stroke not applied");
+    assert(getComputedStyle(el.querySelector(".tuimap-feature path")!).stroke === "rgb(255, 0, 0)", "stroke not applied");
     d.undo(); assert(map.features.get(id)!.properties["style"] === undefined, "undo failed");
   } },
   { id: "draw-shortcuts", group: "Drawing", name: "Tool shortcuts (V M L P R C) and Escape", async run(c) {
@@ -396,7 +396,7 @@ export const CHECKS: Check[] = [
     const layer = createPointLayer(map, { renderer: "canvas", size: 8 }); c.defer(() => layer.destroy());
     layer.setData(grid(200)); (layer as unknown as { drawNow(): void }).drawNow();
     assert(layer.stats().drawn > 20, `drew ${layer.stats().drawn}`);
-    assert(canvasHasInk(el.querySelector(".tui-point-layer canvas")!), "canvas is blank");
+    assert(canvasHasInk(el.querySelector(".tuimap-point-layer canvas")!), "canvas is blank");
     return `${layer.stats().drawn} of 200 points in view`;
   } },
   { id: "cluster-count", group: "Big data", name: "Clustering keeps every point exactly once", async run() {
@@ -434,7 +434,7 @@ export const CHECKS: Check[] = [
     const pts = Array.from({ length: 100000 }, (_, i) => ({ id: `g${i}`, position: [22 + (Math.random() - 0.5) * 12, 79 + (Math.random() - 0.5) * 14] as LatLng, color: ["#2563eb", "#16a34a", "#dc2626"][i % 3] }));
     layer.setData(pts); (layer as unknown as { drawNow(): void }).drawNow();
     assert(layer.renderer === "webgl", `fell back to ${layer.renderer}`);
-    const gl = el.querySelector<HTMLCanvasElement>(".tui-point-layer canvas")!;
+    const gl = el.querySelector<HTMLCanvasElement>(".tuimap-point-layer canvas")!;
     assert(canvasHasInk(gl), "WebGL canvas is blank");
     return `${layer.stats().drawn.toLocaleString()} points`;
   } },
@@ -500,21 +500,21 @@ export const CHECKS: Check[] = [
     const { el, map } = c.mount({ center: [28.6, 77.2], zoom: 13 });
     const s = new TrackingService({ staleAfterMs: 0 }); const layer = new TrackingLayer(map, s, { animationMs: 400 }); c.defer(() => { layer.dispose(); s.dispose(); });
     s.ingest(fix("v1", 28.6, 77.2, 1000, { heading: 0, speed: 8 })); await sleep(50);
-    const v = el.querySelector<HTMLElement>(".tui-vehicle")!, x0 = +/translate\(([-\d.]+)px/.exec(v.style.transform)![1]!;
+    const v = el.querySelector<HTMLElement>(".tuimap-vehicle")!, x0 = +/translate\(([-\d.]+)px/.exec(v.style.transform)![1]!;
     s.ingest(fix("v1", 28.6, 77.21, 2000, { heading: 90, speed: 8 })); await sleep(180);
     const mid = +/translate\(([-\d.]+)px/.exec(v.style.transform)![1]!; await sleep(500);
     const end = +/translate\(([-\d.]+)px/.exec(v.style.transform)![1]!;
     assert(x0 < mid && mid < end, `no glide: ${x0} \u2192 ${mid} \u2192 ${end}`);
-    assert(/rotate\(90/.test(v.querySelector<HTMLElement>(".tui-vehicle-arrow")!.style.transform), "not turned");
-    v.click(); assert(!el.querySelector<HTMLElement>(".tui-track-card")!.hidden, "card hidden");
-    el.querySelector<HTMLElement>(".tui-track-card-follow")!.click(); assert(layer.followingId === "v1", "not following");
+    assert(/rotate\(90/.test(v.querySelector<HTMLElement>(".tuimap-vehicle-arrow")!.style.transform), "not turned");
+    v.click(); assert(!el.querySelector<HTMLElement>(".tuimap-track-card")!.hidden, "card hidden");
+    el.querySelector<HTMLElement>(".tuimap-track-card-follow")!.click(); assert(layer.followingId === "v1", "not following");
     const p = P(el, 20, 20); ptr(el, "pointerdown", p.x, p.y); assert(layer.followingId === null, "drag should stop follow");
   } },
   { id: "t-card-text", group: "Tracking", name: "Asset ids are shown as text only", async run(c) {
     const { el, map } = c.mount();
     const s = new TrackingService({ staleAfterMs: 0 }); const layer = new TrackingLayer(map, s); c.defer(() => { layer.dispose(); s.dispose(); });
     s.ingest(fix("<img src=x onerror=1>", 28.6139, 77.209, 1000)); layer.select("<img src=x onerror=1>"); layer.frame(performance.now());
-    assert(!el.querySelector(".tui-track-card img") && !el.querySelector(".tui-vehicle-label img"), "HTML was parsed");
+    assert(!el.querySelector(".tuimap-track-card img") && !el.querySelector(".tuimap-vehicle-label img"), "HTML was parsed");
   } },
 
   // ---------------------------------------------------------------- geo
@@ -540,7 +540,7 @@ export const CHECKS: Check[] = [
     assert(g.coordinates.length === 2, `expected 2 rings, got ${g.coordinates.length}`);
     assert(handles(el, "vertex").length === 8, "hole vertices should have handles");
     // The browser's own fill test (even-odd) must agree: inside the hole is not filled, the ring around it is
-    const path = el.querySelector<SVGPathElement>(".tui-feature path")!, inv = path.getScreenCTM()!.inverse(), box = el.getBoundingClientRect();
+    const path = el.querySelector<SVGPathElement>(".tuimap-feature path")!, inv = path.getScreenCTM()!.inverse(), box = el.getBoundingClientRect();
     const filled = (x: number, y: number) => path.isPointInFill(new DOMPoint(box.left + x, box.top + y).matrixTransform(inv));
     assert(!filled(350, 260), "the hole is painted as part of the shape");
     assert(filled(270, 180), "the ring around the hole is not painted");
@@ -576,7 +576,7 @@ export const CHECKS: Check[] = [
     drawSquare(el, d); const a = d.selectedId!;
     d.setMode("rectangle"); click(el, 500, 100); click(el, 700, 250); const b = d.selectedId!;
     await sleep(80);
-    const g = (id: string) => el.querySelector<SVGGElement>(`.tui-feature[data-id="${id}"]`)!;
+    const g = (id: string) => el.querySelector<SVGGElement>(`.tuimap-feature[data-id="${id}"]`)!;
     d.select(null);
     el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: P(el, 300, 260).x, clientY: P(el, 300, 260).y }));
     g(a).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: P(el, 300, 260).x, clientY: P(el, 300, 260).y }));
@@ -584,7 +584,7 @@ export const CHECKS: Check[] = [
     g(b).dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true, clientX: P(el, 600, 180).x, clientY: P(el, 600, 180).y }));
     assert(d.selection.length === 2, `selection is ${d.selection.length}`);
     assert(handles(el, "vertex").length === 0, "no handles for a multi-selection");
-    assert(el.querySelectorAll(".tui-draw-outline--multi").length === 2, "both outlines should show");
+    assert(el.querySelectorAll(".tuimap-draw-outline--multi").length === 2, "both outlines should show");
     assert(!!el.querySelector('[aria-label="Merge the selected areas into one"]') || true, "");
   } },
   { id: "import-all", group: "Shapes", name: "GeoJSON import: every geometry type, GeometryCollection split", async run(c) {
@@ -611,13 +611,13 @@ export const CHECKS: Check[] = [
     const img = el.querySelector<HTMLImageElement>('[data-id="img"] img')!;
     await until(() => img.complete && img.naturalWidth > 0, 3000, "the icon image to load");
     const r = img.getBoundingClientRect(); assert(Math.round(r.width) === 30, `icon is ${r.width}px wide`);
-    assert(getComputedStyle(el.querySelector('[data-id="badge"] .tui-icon-badge')!).backgroundColor === "rgb(14, 165, 233)", "badge color");
-    assert(el.querySelector('[data-id="lab"] .tui-pin-label')!.textContent === "A", "pin label");
+    assert(getComputedStyle(el.querySelector('[data-id="badge"] .tuimap-icon-badge')!).backgroundColor === "rgb(14, 165, 233)", "badge color");
+    assert(el.querySelector('[data-id="lab"] .tuimap-pin-label')!.textContent === "A", "pin label");
   } },
   { id: "tooltip", group: "Markers", name: "Hover tooltip appears next to the marker and hides", async run(c) {
     const { el, map } = c.mount();
     map.marker.add({ id: "m", position: [28.6139, 77.209], tooltip: "Head office" });
-    const tip = el.querySelector<HTMLElement>(".tui-tooltip")!, m = el.querySelector('[data-id="m"]')!;
+    const tip = el.querySelector<HTMLElement>(".tuimap-tooltip")!, m = el.querySelector('[data-id="m"]')!;
     assert(tip.hidden, "tooltip should start hidden");
     m.dispatchEvent(new PointerEvent("pointerenter", { clientX: P(el, 400, 270).x, clientY: P(el, 400, 270).y }));
     assert(!tip.hidden && tip.textContent === "Head office", "tooltip not shown");
@@ -650,7 +650,7 @@ export const CHECKS: Check[] = [
     const z = map.view.getZoom(), plain = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true, clientX: P(el, 300, 200).x, clientY: P(el, 300, 200).y });
     el.dispatchEvent(plain);
     assert(!plain.defaultPrevented, "the page should still scroll"); assert(map.view.getZoom() === z, "zoomed without Ctrl");
-    await sleep(40); assert(getComputedStyle(el.querySelector(".tui-gesture-hint")!).opacity !== "0", "hint is not visible");
+    await sleep(40); assert(getComputedStyle(el.querySelector(".tuimap-gesture-hint")!).opacity !== "0", "hint is not visible");
     const withCtrl = new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true, clientX: P(el, 300, 200).x, clientY: P(el, 300, 200).y });
     el.dispatchEvent(withCtrl); assert(withCtrl.defaultPrevented, "Ctrl+wheel should zoom");
     await until(() => map.view.getZoom() > z + 0.5, 2000, "Ctrl+wheel zoom");
@@ -661,7 +661,7 @@ export const CHECKS: Check[] = [
     const cm = createContextMenu(map, { items: (ctx) => [{ label: ctx.featureId ? "Marker menu" : "Map menu", onSelect: (x) => got.push(x.featureId ?? "map") }] }); c.defer(() => cm.destroy());
     const p = P(el, 200, 150), ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y });
     el.dispatchEvent(ev); assert(ev.defaultPrevented, "browser menu was not suppressed");
-    const menu = el.querySelector<HTMLElement>(".tui-menu")!; assert(!menu.hidden && (menu.textContent as string) === "Map menu", "menu not shown");
+    const menu = el.querySelector<HTMLElement>(".tuimap-menu")!; assert(!menu.hidden && (menu.textContent as string) === "Map menu", "menu not shown");
     const r = menu.getBoundingClientRect(); assert(r.left >= el.getBoundingClientRect().left && r.right <= el.getBoundingClientRect().right, "menu is outside the map");
     (menu.querySelector("button") as HTMLButtonElement).click();
     el.querySelector('[data-id="m"]')!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: P(el, 400, 270).x, clientY: P(el, 400, 270).y }));
@@ -671,7 +671,7 @@ export const CHECKS: Check[] = [
   { id: "geodesic", group: "Map", name: "Geodesic lines bend, flat lines do not", async run(c) {
     const { el, map } = c.mount({ center: [40, 20], zoom: 2 });
     for (const [id, g] of [["flat", false], ["geo", true]] as const) map.features.add({ id, geometry: { type: "LineString", coordinates: [[77, 28], [-0.1, 51]] }, properties: { geodesic: g } });
-    const n = (id: string) => el.querySelector(`.tui-feature[data-id="${id}"] path`)!.getAttribute("d")!.match(/[ML]/g)!.length;
+    const n = (id: string) => el.querySelector(`.tuimap-feature[data-id="${id}"] path`)!.getAttribute("d")!.match(/[ML]/g)!.length;
     assert(n("flat") === 2 && n("geo") > 20, `flat ${n("flat")} segments, geodesic ${n("geo")}`);
     const path = geodesicPath([[28, 77], [51, -0.1]], 200_000); assert(path.length > 20, "geodesicPath");
   } },
@@ -686,7 +686,7 @@ export const CHECKS: Check[] = [
     const { el, map } = c.mount({ center: [28.6139, 77.209], zoom: 12 });
     const heat = createHeatmapLayer(map, { radius: 30, blur: 15 }); c.defer(() => heat.destroy());
     heat.setData(Array.from({ length: 300 }, () => ({ position: [28.6139 + (Math.random() - 0.5) * 0.004, 77.209 + (Math.random() - 0.5) * 0.004] as [number, number] })));
-    const canvas = el.querySelector<HTMLCanvasElement>("canvas.tui-heatmap")!;
+    const canvas = el.querySelector<HTMLCanvasElement>("canvas.tuimap-heatmap")!;
     await until(() => canvas.width > 0 && (() => { const x = canvas.getContext("2d")!; const d = x.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data; return d[3]! > 0; })(), 2000, "heat to be drawn");
     const ctx = canvas.getContext("2d")!, mid = ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data, far = ctx.getImageData(5, 5, 1, 1).data;
     assert(mid[3]! > 100 && far[3] === 0, `center alpha ${mid[3]}, corner alpha ${far[3]}`);
@@ -698,7 +698,7 @@ export const CHECKS: Check[] = [
     const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="blue"/></svg>');
     const bounds: [number, number, number, number] = [28.6, 77.2, 28.62, 77.22];
     const ov = createImageOverlay(map, { url: svg, bounds }); c.defer(() => ov.destroy());
-    const off = () => { const img = el.querySelector(".tui-image-overlay")!.getBoundingClientRect(), r = el.getBoundingClientRect(), nw = pt(map, [bounds[2], bounds[1]]), se = pt(map, [bounds[0], bounds[3]]); return Math.max(Math.abs(img.left - (r.left + nw.x)), Math.abs(img.top - (r.top + nw.y)), Math.abs(img.right - (r.left + se.x)), Math.abs(img.bottom - (r.top + se.y))); };
+    const off = () => { const img = el.querySelector(".tuimap-image-overlay")!.getBoundingClientRect(), r = el.getBoundingClientRect(), nw = pt(map, [bounds[2], bounds[1]]), se = pt(map, [bounds[0], bounds[3]]); return Math.max(Math.abs(img.left - (r.left + nw.x)), Math.abs(img.top - (r.top + nw.y)), Math.abs(img.right - (r.left + se.x)), Math.abs(img.bottom - (r.top + se.y))); };
     assert(off() < 1, `initially ${off().toFixed(1)} px off`);
     map.view.setView([28.61, 77.21], 14.3, { animate: false }); await sleep(60);
     assert(off() < 1, `after zoom ${off().toFixed(1)} px off`);
@@ -714,7 +714,7 @@ export const CHECKS: Check[] = [
       { type: "Feature", properties: { name: "gc" }, geometry: { type: "GeometryCollection", geometries: [{ type: "Point", coordinates: [77.9, 28.9] }, { type: "LineString", coordinates: [[77.8, 28.8], [77.9, 28.9]] }] } },
     ] }, { style: () => ({ className: "from-geojson" }), popup: (f) => String(f.properties?.["name"]) });
     assert(layer.skipped.length === 0, JSON.stringify(layer.skipped));
-    assert(el.querySelectorAll(".tui-marker").length === 2 && el.querySelectorAll(".tui-feature").length === 5, `${el.querySelectorAll(".tui-marker").length} markers, ${el.querySelectorAll(".tui-feature").length} shapes`);
+    assert(el.querySelectorAll(".tuimap-marker").length === 2 && el.querySelectorAll(".tuimap-feature").length === 5, `${el.querySelectorAll(".tuimap-marker").length} markers, ${el.querySelectorAll(".tuimap-feature").length} shapes`);
     layer.fit({ animate: false }); const [s, w, n, e] = map.view.getBounds(); assert(s <= 28 && w <= 77 && n >= 28.9 && e >= 77.9, "fit did not show everything");
     layer.remove(); assert(map.features.list().length === 0, "remove left features behind");
   } },
@@ -732,7 +732,7 @@ export const CHECKS: Check[] = [
     if (!navigator.onLine) skip("offline");
     const { el, map } = c.mount({ tiles: "osm" });
     const bm = createBasemapControl(map, { options: [{ id: "map", label: "Map", tiles: "osm" }, { id: "topo", label: "Terrain", tiles: "topo" }, { id: "sat", label: "Satellite", tiles: "satellite" }] }); c.defer(() => bm.destroy());
-    const loaded = (): number => el.querySelectorAll(".tui-tile-loaded").length;
+    const loaded = (): number => el.querySelectorAll(".tuimap-tile-loaded").length;
     const seen: string[] = [];
     for (const id of ["topo", "sat", "map"]) {
       bm.select(id);
@@ -744,15 +744,15 @@ export const CHECKS: Check[] = [
   { id: "search-control", group: "Controls", name: "Search box: type, Enter, choose, the map flies and pins the place", async run(c) {
     const { el, map } = c.mount({ center: [0, 0], zoom: 3 });
     const sc = createSearchControl(map, { geocoder: { search: async (q) => (q.toLowerCase().includes("gate") ? [{ label: "India Gate, New Delhi, India", position: [28.6129, 77.2295] as [number, number], bounds: [28.6105, 77.2268, 28.6153, 77.2322] as [number, number, number, number] }, { label: "<b>Gateway</b>, Mumbai", position: [18.92, 72.83] as [number, number] }] : []) } }); c.defer(() => sc.destroy());
-    const input = el.querySelector<HTMLInputElement>(".tui-search-input")!;
+    const input = el.querySelector<HTMLInputElement>(".tuimap-search-input")!;
     input.value = "gate"; input.dispatchEvent(new Event("input", { bubbles: true }));
     el.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
-    await until(() => el.querySelectorAll(".tui-search-results li").length === 2, 3000, "results");
-    assert(!el.querySelector(".tui-search-results b"), "result text was parsed as HTML");
+    await until(() => el.querySelectorAll(".tuimap-search-results li").length === 2, 3000, "results");
+    assert(!el.querySelector(".tuimap-search-results b"), "result text was parsed as HTML");
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     await until(() => Math.abs(map.view.getCenter()[0] - 28.6129) < 0.01 && map.view.getZoom() > 12, 4000, "the map to fly to the result");
-    assert(!!el.querySelector(".tui-search-pin"), "no pin on the chosen place");
-    const box = el.querySelector(".tui-search")!.getBoundingClientRect(), r = el.getBoundingClientRect(); assert(box.right <= r.right + 1, "search box is outside the map");
+    assert(!!el.querySelector(".tuimap-search-pin"), "no pin on the chosen place");
+    const box = el.querySelector(".tuimap-search")!.getBoundingClientRect(), r = el.getBoundingClientRect(); assert(box.right <= r.right + 1, "search box is outside the map");
   } },
   { id: "locate-control", group: "Controls", name: "Locate button: dot, accuracy circle, fly, stop", async run(c) {
     const { el, map } = c.mount({ center: [0, 0], zoom: 3 });
@@ -764,9 +764,9 @@ export const CHECKS: Check[] = [
     el.querySelector<HTMLButtonElement>('[aria-label="Show my location"]')!.click();
     assert(loc.state === "locating", "should be locating");
     cb!({ coords: { latitude: 28.61, longitude: 77.2, accuracy: 60 } } as GeolocationPosition);
-    assert((loc.state as string) === "active" && !!el.querySelector(".tui-locate-dot") && !!el.querySelector(".tui-locate-accuracy"), "dot or circle missing");
+    assert((loc.state as string) === "active" && !!el.querySelector(".tuimap-locate-dot") && !!el.querySelector(".tuimap-locate-accuracy"), "dot or circle missing");
     await until(() => Math.abs(map.view.getCenter()[0] - 28.61) < 0.01 && map.view.getZoom() >= 16, 4000, "the fly-to");
-    loc.stop(); assert(cleared === 1 && !el.querySelector(".tui-locate-dot"), "stop did not clean up");
+    loc.stop(); assert(cleared === 1 && !el.querySelector(".tuimap-locate-dot"), "stop did not clean up");
   } },
   { id: "fullscreen-control", group: "Controls", name: "Fullscreen button is offered where the browser supports it", async run(c) {
     const { el, map } = c.mount(); const fs = createFullscreenControl(map); c.defer(() => fs.destroy());
@@ -793,29 +793,29 @@ export const CHECKS: Check[] = [
     const r = routes[0]!;
     assert(r.distance > 1500 && r.distance < 8000, `distance ${r.distance} m`); assert(r.steps.length >= 2 && /^Head|^Turn|^Continue/.test(r.steps[0]!.instruction), `first step "${r.steps[0]?.instruction}"`);
     assert(distance(r.geometry[0]!, [28.6315, 77.2167]) < 400, "route does not start at the origin");
-    const shown = showRoute(map, r); shown.fit({ animate: false }); assert(el.querySelectorAll(".tui-route").length === 1, "route not drawn"); shown.remove();
+    const shown = showRoute(map, r); shown.fit({ animate: false }); assert(el.querySelectorAll(".tuimap-route").length === 1, "route not drawn"); shown.remove();
     return `${(r.distance / 1000).toFixed(1)} km, ${Math.round(r.duration / 60)} min, ${r.steps.length} steps`;
   } },
   { id: "india-levels", group: "India", name: "States at low zoom, districts when zoomed in; borders and names drawn", async run(c) {
     const { el, map } = c.mount();
     const layer = createIndiaLayer(map, { legend: false });
     assert(indiaStates().length === 36 && indiaDistricts().length === indiaCounts().districts && indiaCounts().states === 28 && indiaCounts().unionTerritories === 8, "data size");
-    assert(el.querySelectorAll("g.tui-india-state").length === 36 && el.querySelectorAll("g.tui-india-district").length === indiaDistricts().length, "one shape per region");
+    assert(el.querySelectorAll("g.tuimap-india-state").length === 36 && el.querySelectorAll("g.tuimap-india-district").length === indiaDistricts().length, "one shape per region");
     const vis = (sel: string) => getComputedStyle(el.querySelector(sel)!).visibility;
     map.view.setZoom(5, { animate: false }); await sleep(450);
     assert(layer.level === "states", `level ${layer.level}`);
     assert(vis('g[data-id="india-d-KL-idukki"]') === "hidden" && vis('g[data-id="india-s-KL"]') === "visible", "states level should show states only");
-    const names = () => [...el.querySelectorAll<HTMLElement>(".tui-india-label:not([hidden])")];
+    const names = () => [...el.querySelectorAll<HTMLElement>(".tuimap-india-label:not([hidden])")];
     await sleep(60);
-    assert(names().filter((n) => n.classList.contains("tui-india-label--state")).length >= 8, "state names missing at zoom 5");
-    assert(names().every((n) => !n.classList.contains("tui-india-label--district")), "district names should wait for zoom");
+    assert(names().filter((n) => n.classList.contains("tuimap-india-label--state")).length >= 8, "state names missing at zoom 5");
+    assert(names().every((n) => !n.classList.contains("tuimap-india-label--district")), "district names should wait for zoom");
     map.view.setView([10.2, 76.8], 8, { animate: false }); await sleep(450);
     assert(String(layer.level) === "districts", "districts level");
     assert(vis('g[data-id="india-d-KL-idukki"]') === "visible", "districts should show");
     assert(getComputedStyle(el.querySelector('g[data-id="india-s-KL"] path')!).fillOpacity === "0", "state fill should clear when districts show");
     await sleep(60);
     const shown = names(), box = rect(el);
-    assert(shown.filter((n) => n.classList.contains("tui-india-label--district")).length >= 5, `district names: ${shown.length}`);
+    assert(shown.filter((n) => n.classList.contains("tuimap-india-label--district")).length >= 5, `district names: ${shown.length}`);
     const rs = shown.map((n) => rect(n));
     for (let i = 0; i < rs.length; i++) {
       assert(rs[i]!.right > box.left && rs[i]!.left < box.right, "name outside the map");
@@ -835,8 +835,8 @@ export const CHECKS: Check[] = [
     const inView = () => { const [s, w, n, e] = map.view.getBounds(); return s <= kl[0] + 0.5 && n >= kl[2] - 0.5 && w <= kl[1] + 0.5 && e >= kl[3] - 0.5 && map.view.getZoom() > 6; };
     await until(inView, 5000, "Kerala to fill the view");
     assert(String(layer.level) === "districts", "districts should open");
-    assert(el.querySelector(".tui-india-crumbs")?.textContent?.includes("Kerala"), "breadcrumb");
-    (el.querySelector(".tui-india-crumbs button") as HTMLButtonElement).click();
+    assert(el.querySelector(".tuimap-india-crumbs")?.textContent?.includes("Kerala"), "breadcrumb");
+    (el.querySelector(".tuimap-india-crumbs button") as HTMLButtonElement).click();
     assert(layer.selected === null && events.at(-1) === "none", "breadcrumb India should clear the selection");
     await until(() => map.view.getZoom() < 6.5, 4000, "the zoom back out");
   } },
@@ -846,19 +846,19 @@ export const CHECKS: Check[] = [
     const fill = (id: string) => getComputedStyle(el.querySelector(`g[data-id="${id}"] path`)!).fill;
     assert(fill("india-s-KL") !== fill("india-s-UP") && fill("india-s-KL") !== fill("india-s-GA"), "values should give different colors");
     assert(fill("india-s-RJ") === "rgb(229, 231, 235)", `no-data color ${fill("india-s-RJ")}`);
-    assert(el.querySelector(".tui-india-legend-title")?.textContent === "Test scale" && el.querySelector(".tui-india-legend-bar"), "legend");
+    assert(el.querySelector(".tuimap-india-legend-title")?.textContent === "Test scale" && el.querySelector(".tuimap-india-legend-bar"), "legend");
     layer.setData({ states: { Kerala: 100, "Uttar Pradesh": 1 } });
     await sleep(500);
     assert(fill("india-s-KL") !== "rgb(229, 231, 235)" && fill("india-s-GA") === "rgb(229, 231, 235)", "data swap");
     layer.setData(null); await sleep(500);
-    assert(!el.querySelector(".tui-india-legend-bar"), "legend should go with the data");
-    layer.destroy(); assert(!el.querySelector(".tui-india-label") && map.features.list().length === 0, "destroy cleans up");
+    assert(!el.querySelector(".tuimap-india-legend-bar"), "legend should go with the data");
+    layer.destroy(); assert(!el.querySelector(".tuimap-india-label") && map.features.list().length === 0, "destroy cleans up");
   } },
   { id: "india-sizes", group: "India", name: "Names grow and shrink with their region's area; small regions drop their name", async run(c) {
     const { el, map } = c.mount();
     const layer = createIndiaLayer(map, { legend: false, panel: false });
     map.view.setView([22.5, 80], 5, { animate: false }); await sleep(450);
-    const scale = (name: string) => { const e = [...el.querySelectorAll<HTMLElement>(".tui-india-label--state:not([hidden])")].find((n) => n.textContent === name); return e ? Number(/scale\(([\d.]+)\)/.exec(e.style.transform)?.[1]) : NaN; };
+    const scale = (name: string) => { const e = [...el.querySelectorAll<HTMLElement>(".tuimap-india-label--state:not([hidden])")].find((n) => n.textContent === name); return e ? Number(/scale\(([\d.]+)\)/.exec(e.style.transform)?.[1]) : NaN; };
     await sleep(60);
     const big = scale("Rajasthan"), small = scale("Uttarakhand");
     assert(big > small * 1.25, `Rajasthan ${big} should be larger than Uttarakhand ${small}`);
@@ -876,7 +876,7 @@ export const CHECKS: Check[] = [
     const cs = getComputedStyle(path);
     assert(cs.fill === "none" && cs.filter === "none" && cs.pointerEvents === "none", `fill ${cs.fill}, filter ${cs.filter}, events ${cs.pointerEvents}`);
     assert(parseFloat(cs.strokeWidth) >= 2, "border width");
-    for (const p of el.querySelectorAll(".tui-india-state, .tui-india-district")) assert(getComputedStyle(p.querySelector("path")!).filter === "none", "no region may use a filter (it draws as a rectangle)");
+    for (const p of el.querySelectorAll(".tuimap-india-state, .tuimap-india-district")) assert(getComputedStyle(p.querySelector("path")!).filter === "none", "no region may use a filter (it draws as a rectangle)");
     click(el, 400, 300); await sleep(20);
     assert(getComputedStyle(el).outlineStyle === "none" || getComputedStyle(el).outlineWidth === "0px", "the map box must not show a focus box after a click");
   } },
@@ -898,15 +898,15 @@ export const CHECKS: Check[] = [
   { id: "india-tooltip-popup", group: "India", name: "Tooltip and popup: default cards, your own element, class names, CSS variables", async run(c) {
     const { el, map } = c.mount();
     const layer = createIndiaLayer(map, { legend: false, zoomOnClick: false, data: { states: { Kerala: 33406061 } }, popup: { render: (i) => { const b = document.createElement("button"); b.className = "mine"; b.textContent = `Open ${i.state.name}`; return b; }, className: "my-popup" }, tooltip: { className: "my-tip" } });
-    el.style.setProperty("--tui-india-tip-bg", "rgb(10, 20, 30)"); el.style.setProperty("--tui-popup-radius", "3px");
+    el.style.setProperty("--tuimap-india-tip-bg", "rgb(10, 20, 30)"); el.style.setProperty("--tuimap-popup-radius", "3px");
     const g = el.querySelector('g[data-id="india-s-KL"]')!;
     g.dispatchEvent(new Event("pointerenter"));
-    const tip = el.querySelector<HTMLElement>(".tui-india-tip.my-tip")!;
+    const tip = el.querySelector<HTMLElement>(".tuimap-india-tip.my-tip")!;
     assert(!tip.hidden && tip.textContent!.includes("Kerala") && tip.textContent!.includes("33.4M"), `tooltip text ${tip.textContent}`);
     assert(getComputedStyle(tip).backgroundColor === "rgb(10, 20, 30)", "tooltip follows its CSS variable");
     g.dispatchEvent(new Event("pointerleave")); assert(tip.hidden, "tooltip hides");
     g.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect(el).left + 300, clientY: rect(el).top + 300 }));
-    const pop = el.querySelector<HTMLElement>(".tui-popup-box")!;
+    const pop = el.querySelector<HTMLElement>(".tuimap-popup-box")!;
     assert(pop && pop.querySelector("button.mine.my-popup")?.textContent === "Open Kerala", "popup content");
     assert(getComputedStyle(pop).borderRadius === "3px", `popup radius ${getComputedStyle(pop).borderRadius}`);
     layer.destroy();
@@ -915,10 +915,10 @@ export const CHECKS: Check[] = [
     const { el, map } = c.mount();
     const layer = createIndiaLayer(map, { search: true, legend: false });
     const n = indiaCounts();
-    assert(el.querySelector(".tui-india-facts")!.textContent === `${n.states} states \u00b7 ${n.unionTerritories} union territories \u00b7 ${n.districts} districts`, "totals text");
-    const input = el.querySelector<HTMLInputElement>(".tui-india-search-input")!;
+    assert(el.querySelector(".tuimap-india-facts")!.textContent === `${n.states} states \u00b7 ${n.unionTerritories} union territories \u00b7 ${n.districts} districts`, "totals text");
+    const input = el.querySelector<HTMLInputElement>(".tuimap-india-search-input")!;
     input.focus(); input.value = "ladakh"; input.dispatchEvent(new Event("input")); await sleep(60);
-    assert(el.querySelector(".tui-india-search-list li")?.textContent?.includes("Ladakh"), "result list");
+    assert(el.querySelector(".tuimap-india-search-list li")?.textContent?.includes("Ladakh"), "result list");
     key(input, "Enter"); await until(() => layer.selected?.state.code === "LA", 3000, "Ladakh to be selected");
     assert(searchIndia("delhi").some((r) => r.kind === "ut"), "Delhi is a union territory");
     input.value = "jaipur"; input.dispatchEvent(new Event("input")); await sleep(60);
@@ -929,19 +929,19 @@ export const CHECKS: Check[] = [
     const { el, map } = c.mount({ center: [9.9816, 76.2999], zoom: 12 });
     const layer = createIndiaLayer(map, { legend: false, panel: false, fit: false, pincodes: true });
     await until(() => !!map.features.get("india-p-682001"), 15000, "the Kerala pincode areas");
-    assert(layer.level === "pincodes" && el.classList.contains("tui-india--pincodes"), "pincode level");
-    const pins = el.querySelectorAll(".tui-india-pincode");
+    assert(layer.level === "pincodes" && el.classList.contains("tuimap-india--pincodes"), "pincode level");
+    const pins = el.querySelectorAll(".tuimap-india-pincode");
     assert(pins.length > 100, `${pins.length} areas`);
     assert(parseFloat(getComputedStyle(pins[0]!.querySelector("path")!).strokeWidth) > 0, "pincode border");
     await sleep(120);
-    const shown = el.querySelectorAll(".tui-india-label--pincode:not([hidden])").length;
-    assert(shown > 3, `pincode numbers: ${shown} of ${el.querySelectorAll(".tui-india-label--pincode").length} shown, level ${layer.level}, zoom ${map.view.getZoom()}`);
+    const shown = el.querySelectorAll(".tuimap-india-label--pincode:not([hidden])").length;
+    assert(shown > 3, `pincode numbers: ${shown} of ${el.querySelectorAll(".tuimap-india-label--pincode").length} shown, level ${layer.level}, zoom ${map.view.getZoom()}`);
     const found = await layer.search("682001");
     assert(found[0]?.kind === "pincode", "pincode search");
     const info = await layer.selectPincode("682001", { animate: false });
     assert(info?.pincode?.code === "682001" && /Ernakulam/i.test(info.district?.name ?? ""), `selected ${info?.pincode?.office} in ${info?.district?.name}`);
     map.view.setZoom(6, { animate: false }); await sleep(100);
-    assert(layer.level !== "pincodes" && getComputedStyle(el.querySelector(".tui-india-pincode")!).visibility === "hidden", "pincodes hide when zoomed out");
+    assert(layer.level !== "pincodes" && getComputedStyle(el.querySelector(".tuimap-india-pincode")!).visibility === "hidden", "pincodes hide when zoomed out");
     return `${pins.length} pincode areas in Kerala`;
   } },
   { id: "india-borders", group: "India", name: "Borders at every level: district lines on the state map, pincode lines on the district map", async run(c) {
@@ -984,8 +984,8 @@ export const CHECKS: Check[] = [
     const pts = createPointLayer(map, { renderer: "canvas", cluster: { radius: 60 } }); pts.setData(grid(300, 22.8, 71.8, 0.01));
     await sleep(150);
     const z = (e: Element) => Number(getComputedStyle(e).zIndex), idx = (e: Element) => [...el.children].indexOf(e);
-    const base = el.querySelector(".tui-vector-pane--base")!, top = [...el.querySelectorAll(".tui-vector-pane")].find((e) => e !== base)!;
-    const names = el.querySelector(".tui-india-labels")!, markers = el.querySelector(".tui-marker-pane")!, cluster = el.querySelector(".tui-point-layer")!;
+    const base = el.querySelector(".tuimap-vector-pane--base")!, top = [...el.querySelectorAll(".tuimap-vector-pane")].find((e) => e !== base)!;
+    const names = el.querySelector(".tuimap-india-labels")!, markers = el.querySelector(".tuimap-marker-pane")!, cluster = el.querySelector(".tuimap-point-layer")!;
     const stack = [["regions", base], ["names", names], ["your shapes", top], ["markers", markers], ["point layer", cluster]] as const;
     for (let i = 1; i < stack.length; i++) { const [an, a] = stack[i - 1]!, [bn, b] = stack[i]!; assert(z(a) < z(b) || (z(a) === z(b) && idx(a) < idx(b)), `${an} (z ${z(a)}) must be under ${bn} (z ${z(b)})`); }
     assert(base.querySelector('[data-id="india-s-GJ"]') && top.querySelector('[data-id="poly"]') && !base.querySelector('[data-id="poly"]'), "regions in the base pane, your polygon above");
@@ -995,19 +995,19 @@ export const CHECKS: Check[] = [
     const a = c.mount({ tiles: "osm" }), b = c.mount({ center: [22.5, 80], zoom: 4.5 });
     const chart = createIndiaLayer(b.map, { search: true });
     a.map.marker.add({ id: "m", position: [28.6139, 77.209], popup: { content: "Hello" } });
-    assert(!a.el.querySelector(".tui-india-labels") && b.el.querySelector(".tui-india-labels"), "labels belong to the chart only");
+    assert(!a.el.querySelector(".tuimap-india-labels") && b.el.querySelector(".tuimap-india-labels"), "labels belong to the chart only");
     chart.select({ state: "Kerala" }, { animate: false }); await sleep(100);
     assert(Math.abs(a.map.view.getZoom() - 12) < 0.01 && b.map.view.getZoom() > 6, "zooming the chart must not move the street map");
     drag(a.el, [200, 200], [260, 240]); await sleep(60);
     assert(b.map.view.getZoom() > 6 && chart.selected?.state.code === "KL", "dragging the street map must not touch the chart");
-    a.el.querySelector<HTMLElement>(".tui-marker")!.click();
-    assert(a.el.querySelector(".tui-popup-box") && !b.el.querySelector(".tui-popup-box"), "the popup opens on its own map only");
+    a.el.querySelector<HTMLElement>(".tuimap-marker")!.click();
+    assert(a.el.querySelector(".tuimap-popup-box") && !b.el.querySelector(".tuimap-popup-box"), "the popup opens on its own map only");
     chart.destroy(); b.map.destroy();
-    assert(!a.map.destroyed && a.el.querySelector(".tui-marker"), "the street map keeps working");
+    assert(!a.map.destroyed && a.el.querySelector(".tuimap-marker"), "the street map keeps working");
   } },
   { id: "props-map", group: "Map", name: "Map options: scaleControl, attributionControl, maxBounds, cooperative gestures", async run(c) {
     const a = c.mount({ scaleControl: false, attributionControl: false });
-    assert(!a.el.querySelector(".tui-scale") && !a.el.querySelector(".tui-attribution"), "scale and attribution should be off");
+    assert(!a.el.querySelector(".tuimap-scale") && !a.el.querySelector(".tuimap-attribution"), "scale and attribution should be off");
     const b = c.mount({ maxBounds: [27.9, 76.6, 29.3, 78.0], zoom: 9 });
     b.map.view.setView([10, 10], 9, { animate: false });
     const [lat, lng] = b.map.view.getCenter();

@@ -88,17 +88,17 @@ describe("India themes", () => {
   it("writes a theme as CSS variables, ignores unsafe values, and removes them again", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { theme: { extends: "ocean", background: "transparent", radius: 20, stateStroke: "url(javascript:alert(1))", label: "red; } body { display:none" }, fit: false });
-    expect(c.style.getPropertyValue("--tui-map-bg")).toBe("transparent");
-    expect(c.style.getPropertyValue("--tui-india-radius")).toBe("20px");
-    expect(c.style.getPropertyValue("--tui-india-state-stroke")).toBe("");
-    expect(c.style.getPropertyValue("--tui-india-label")).toBe("");
-    layer.setTheme("dark"); expect(c.style.getPropertyValue("--tui-map-bg")).toBe("#0b1220");
-    layer.destroy(); expect(c.style.getPropertyValue("--tui-map-bg")).toBe("");
+    expect(c.style.getPropertyValue("--tuimap-map-bg")).toBe("transparent");
+    expect(c.style.getPropertyValue("--tuimap-india-radius")).toBe("20px");
+    expect(c.style.getPropertyValue("--tuimap-india-state-stroke")).toBe("");
+    expect(c.style.getPropertyValue("--tuimap-india-label")).toBe("");
+    layer.setTheme("dark"); expect(c.style.getPropertyValue("--tuimap-map-bg")).toBe("#0b1220");
+    layer.destroy(); expect(c.style.getPropertyValue("--tuimap-map-bg")).toBe("");
   });
   it("writes nothing inline without a theme, so your own CSS variables win", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { fit: false });
-    expect(c.style.getPropertyValue("--tui-india-radius")).toBe(""); expect(c.style.getPropertyValue("--tui-map-bg")).toBe("");
+    expect(c.style.getPropertyValue("--tuimap-india-radius")).toBe(""); expect(c.style.getPropertyValue("--tuimap-map-bg")).toBe("");
     layer.destroy();
   });
 });
@@ -107,7 +107,7 @@ describe("India theme: auto", () => {
   it("writes nothing onto the map and follows its light or dark mode, even for the chart colors", async () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { theme: "auto", data: { states: { Kerala: 1, Goa: 2 } } });
-    expect(c.getAttribute("style") ?? "").not.toMatch(/--tui-/);
+    expect(c.getAttribute("style") ?? "").not.toMatch(/--tuimap-/);
     const fill = (id: string) => (m.features.get(id)!.properties["style"] as { fill: string }).fill;
     expect(fill("india-s-RJ")).toBe("#e5e7eb");
     c.setAttribute("data-theme", "dark"); await wait(40);
@@ -119,9 +119,9 @@ describe("India theme: auto", () => {
   it("{ extends: 'auto' } changes only what you list", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { theme: { extends: "auto", radius: 20, background: "transparent" } });
-    expect(c.style.getPropertyValue("--tui-india-radius")).toBe("20px"); expect(c.style.getPropertyValue("--tui-map-bg")).toBe("transparent");
-    expect(c.style.getPropertyValue("--tui-india-state-stroke")).toBe("");
-    layer.setTheme("auto"); expect(c.getAttribute("style") ?? "").not.toMatch(/--tui-/);
+    expect(c.style.getPropertyValue("--tuimap-india-radius")).toBe("20px"); expect(c.style.getPropertyValue("--tuimap-map-bg")).toBe("transparent");
+    expect(c.style.getPropertyValue("--tuimap-india-state-stroke")).toBe("");
+    layer.setTheme("auto"); expect(c.getAttribute("style") ?? "").not.toMatch(/--tuimap-/);
     layer.destroy();
   });
 });
@@ -136,7 +136,7 @@ describe("India layer", () => {
     expect(list.filter((f) => f.properties["kind"] === "india-disputed")).toHaveLength(indiaDisputed().length);
     layer.destroy();
     expect(m.features.list()).toHaveLength(0);
-    expect(m.surface!.container.classList.contains("tui-india")).toBe(false);
+    expect(m.surface!.container.classList.contains("tuimap-india")).toBe(false);
   });
   it("can leave out the disputed strips", () => {
     const m = make(); const layer = createIndiaLayer(m, { disputed: false });
@@ -147,9 +147,9 @@ describe("India layer", () => {
     const layer = createIndiaLayer(m, { fit: false, districtZoom: 6 });
     const c = m.surface!.container;
     m.view.setZoom(5, { animate: false });
-    expect(layer.level).toBe("states"); expect(c.classList.contains("tui-india--states")).toBe(true);
+    expect(layer.level).toBe("states"); expect(c.classList.contains("tuimap-india--states")).toBe(true);
     m.view.setZoom(7, { animate: false });
-    expect(layer.level).toBe("districts"); expect(c.classList.contains("tui-india--districts")).toBe(true);
+    expect(layer.level).toBe("districts"); expect(c.classList.contains("tuimap-india--districts")).toBe(true);
     const seen: string[] = [];
     layer.on("levelchange", (e) => seen.push(e.level));
     layer.setLevel("states"); expect(layer.level).toBe("states"); expect(seen).toEqual(["states"]);
@@ -161,7 +161,7 @@ describe("India layer", () => {
     const layer = createIndiaLayer(m, { fit: false, level: "states" });
     m.view.setView([22.5, 80], 5, { animate: false });
     await wait();
-    const names = () => [...m.surface!.container.querySelectorAll<HTMLElement>(".tui-india-label--state:not([hidden])")];
+    const names = () => [...m.surface!.container.querySelectorAll<HTMLElement>(".tuimap-india-label--state:not([hidden])")];
     const scaleOf = (e: HTMLElement) => Number(/scale\(([\d.]+)\)/.exec(e.style.transform)?.[1]);
     const shown = names();
     expect(shown.length).toBeGreaterThan(8);
@@ -181,11 +181,11 @@ describe("India layer", () => {
     layer.select({ state: "Kerala" }, { animate: false });
     await wait();
     const c = m.surface!.container;
-    expect(c.querySelectorAll(".tui-india-label--state:not([hidden])")).toHaveLength(0);
-    const shown = [...c.querySelectorAll<HTMLElement>(".tui-india-label--district:not([hidden])")];
+    expect(c.querySelectorAll(".tuimap-india-label--state:not([hidden])")).toHaveLength(0);
+    const shown = [...c.querySelectorAll<HTMLElement>(".tuimap-india-label--district:not([hidden])")];
     expect(shown.length).toBeGreaterThan(5);
     layer.setLabels({ statesOnDistricts: true }); await wait();
-    expect(c.querySelectorAll(".tui-india-label--state:not([hidden])").length).toBeGreaterThan(0);
+    expect(c.querySelectorAll(".tuimap-india-label--state:not([hidden])").length).toBeGreaterThan(0);
     layer.destroy();
   });
   it("colors regions from data, reports unknown keys, and builds a legend", () => {
@@ -195,7 +195,7 @@ describe("India layer", () => {
     const color = (id: string) => ((m.features.get(id)!.properties["style"] as { fill: string }) ?? { fill: "" }).fill;
     expect(color("india-s-KL")).toMatch(/^rgb\(/); expect(color("india-s-KL")).not.toBe(color("india-s-TN"));
     expect(color("india-s-RJ")).toBe("#e5e7eb");
-    expect(m.surface!.container.querySelector(".tui-india-legend-title")?.textContent).toBe("Score");
+    expect(m.surface!.container.querySelector(".tuimap-india-legend-title")?.textContent).toBe("Score");
     expect(layer.setData({ states: { Kerala: 1 } })).toEqual([]);
     layer.setData(null);
     expect(m.features.get("india-s-KL")!.properties["style"]).toBeUndefined();
@@ -232,9 +232,9 @@ describe("India layer", () => {
     layer.on("select", (i) => events.push(i ? (i.district?.name ?? i.state.name) : null));
     layer.select({ state: "Kerala" }, { animate: false });
     const sel = m.features.get("india-selected")!;
-    expect(sel.properties["className"]).toBe("tui-india-selected"); expect(sel.interactive).toBe(false);
+    expect(sel.properties["className"]).toBe("tuimap-india-selected"); expect(sel.interactive).toBe(false);
     expect(m.view.getZoom()).toBeGreaterThan(6); expect(layer.level).toBe("districts");
-    expect(m.surface!.container.querySelector(".tui-india-crumbs")?.textContent).toContain("Kerala");
+    expect(m.surface!.container.querySelector(".tuimap-india-crumbs")?.textContent).toContain("Kerala");
     layer.select({ district: "Idukki" }, { animate: false });
     expect(layer.selected?.district?.name).toBe("Idukki");
     layer.reset({ animate: false });
@@ -265,7 +265,7 @@ describe("India layer", () => {
   it("hides the street map and brings it back", () => {
     const m = (map = createMap({ container: sized(), center: [22, 80], zoom: 5, tiles: "osm" }));
     const id = m.layers.list()[0]!;
-    const el = m.surface!.container.querySelector(".tui-tile-pane") as HTMLElement | null;
+    const el = m.surface!.container.querySelector(".tuimap-tile-pane") as HTMLElement | null;
     void el;
     const layer = createIndiaLayer(m, { basemap: false });
     layer.destroy();
@@ -280,12 +280,12 @@ describe("India layer", () => {
 describe("India tooltip and popup", () => {
   const hover = (m: TantuMap, id: string) => m.surface!.container.querySelector(`[data-id="${id}"]`)!.dispatchEvent(new Event("pointerenter"));
   const leave = (m: TantuMap, id: string) => m.surface!.container.querySelector(`[data-id="${id}"]`)!.dispatchEvent(new Event("pointerleave"));
-  const tip = (m: TantuMap) => m.surface!.container.querySelector<HTMLElement>(".tui-india-tip")!;
+  const tip = (m: TantuMap) => m.surface!.container.querySelector<HTMLElement>(".tuimap-india-tip")!;
   it("shows a card with the name and value, and hides it when the pointer leaves", () => {
     const m = make(); const layer = createIndiaLayer(m, { data: { states: { Kerala: 33406061 } }, legend: { title: "People" } });
     hover(m, "india-s-KL");
     expect(tip(m).hidden).toBe(false);
-    expect(tip(m).querySelector(".tui-india-card-title")?.textContent).toBe("Kerala");
+    expect(tip(m).querySelector(".tuimap-india-card-title")?.textContent).toBe("Kerala");
     expect(tip(m).textContent).toContain("33.4M"); expect(tip(m).textContent).toContain("People");
     leave(m, "india-s-KL"); expect(tip(m).hidden).toBe(true);
     layer.destroy();
@@ -309,12 +309,12 @@ describe("India tooltip and popup", () => {
     const layer = createIndiaLayer(m, { popup: true, zoomOnClick: false });
     const c = m.surface!.container;
     c.querySelector('[data-id="india-s-KL"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(c.querySelector(".tui-popup-box .tui-india-card-title")?.textContent).toBe("Kerala");
-    expect(c.querySelector(".tui-popup-box")?.textContent).toContain("14 districts");
+    expect(c.querySelector(".tuimap-popup-box .tuimap-india-card-title")?.textContent).toBe("Kerala");
+    expect(c.querySelector(".tuimap-popup-box")?.textContent).toContain("14 districts");
     layer.destroy();
     const custom = createIndiaLayer(m, { zoomOnClick: false, popup: { render: (i) => { const b = document.createElement("button"); b.textContent = `Open ${i.state.name}`; return b; }, className: "my-popup" } });
     c.querySelector('[data-id="india-s-GA"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(c.querySelector(".tui-popup-box button.my-popup")?.textContent).toBe("Open Goa");
+    expect(c.querySelector(".tuimap-popup-box button.my-popup")?.textContent).toBe("Open Goa");
     custom.destroy();
   });
 });
@@ -323,22 +323,22 @@ describe("India panel and search", () => {
   it("shows the totals, and a search box that finds states, union territories and districts", async () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { search: true, zoomOnClick: false });
-    expect(c.querySelector(".tui-india-facts")?.textContent).toMatch(/^28 states · 8 union territories · \d+ districts$/);
-    const input = c.querySelector<HTMLInputElement>(".tui-india-search-input")!;
+    expect(c.querySelector(".tuimap-india-facts")?.textContent).toMatch(/^28 states · 8 union territories · \d+ districts$/);
+    const input = c.querySelector<HTMLInputElement>(".tuimap-india-search-input")!;
     expect(input.placeholder).toContain("36 states & UTs");
     input.value = "idu"; input.dispatchEvent(new Event("input")); await wait();
-    const items = [...c.querySelectorAll(".tui-india-search-list li")];
+    const items = [...c.querySelectorAll(".tuimap-india-search-list li")];
     expect(items[0]?.textContent).toContain("Idukki");
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); await wait();
     expect(layer.selected?.district?.name).toBe("Idukki");
-    layer.destroy(); expect(c.querySelector(".tui-india-search")).toBeNull();
+    layer.destroy(); expect(c.querySelector(".tuimap-india-search")).toBeNull();
   });
   it("can be left out or styled with a class", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { panel: { className: "my-panel" }, search: { className: "my-search", placeholder: "Find" } });
-    expect(c.querySelector(".tui-india-panel.my-panel")).not.toBeNull(); expect(c.querySelector<HTMLInputElement>(".my-search input")?.placeholder).toBe("Find");
+    expect(c.querySelector(".tuimap-india-panel.my-panel")).not.toBeNull(); expect(c.querySelector<HTMLInputElement>(".my-search input")?.placeholder).toBe("Find");
     layer.destroy();
-    const none = createIndiaLayer(m, { panel: false }); expect(c.querySelector(".tui-india-panel")).toBeNull(); none.destroy();
+    const none = createIndiaLayer(m, { panel: false }); expect(c.querySelector(".tuimap-india-panel")).toBeNull(); none.destroy();
   });
 });
 
@@ -356,17 +356,17 @@ describe("India pincodes", () => {
     const layer = createIndiaLayer(m, { fit: false, pincodes: { baseUrl: "/pins/", fetch: mockFetch, minZoom: 9 } });
     m.view.setView([10, 76.3], 10, { animate: false });
     for (let i = 0; i < 50 && !m.features.get("india-p-682001"); i++) await wait(20);
-    expect(layer.level).toBe("pincodes"); expect(c.classList.contains("tui-india--pincodes")).toBe(true);
+    expect(layer.level).toBe("pincodes"); expect(c.classList.contains("tuimap-india--pincodes")).toBe(true);
     expect(calls).toContain("/pins/KL.json");
     expect(layer.counts().pincodes).toBe(1);
-    expect(m.features.get("india-p-682001")!.properties["className"]).toBe("tui-india-pincode");
+    expect(m.features.get("india-p-682001")!.properties["className"]).toBe("tuimap-india-pincode");
     m.view.setView([9.99, 76.29], 13, { animate: false });
     await wait(80);
-    expect(c.querySelector(".tui-india-label--pincode:not([hidden])")?.textContent).toBe("682001");
+    expect(c.querySelector(".tuimap-india-label--pincode:not([hidden])")?.textContent).toBe("682001");
     const info = await layer.selectPincode("682001", { animate: false });
     expect(info?.pincode?.office).toBe("Ernakulam HO"); expect(info?.district?.name).toBe("Ernakulam");
     expect(m.features.get("india-selected")).toBeDefined();
-    expect(c.querySelector(".tui-india-crumbs")?.textContent).toContain("682001");
+    expect(c.querySelector(".tuimap-india-crumbs")?.textContent).toContain("682001");
     expect(await layer.selectPincode("999999")).toBeNull();
     const found = await layer.search("6820");
     expect(found[0]).toMatchObject({ kind: "pincode", name: "682001" });
@@ -389,8 +389,8 @@ describe("India standalone map and HTML element", () => {
     const el = sized();
     const chart = createIndiaMap({ container: el, labels: false });
     expect(chart.map.layers.list()).toHaveLength(0);
-    expect(el.style.getPropertyValue("--tui-map-bg")).toBe("transparent");
-    expect(el.querySelector(".tui-scale")).toBeNull();
+    expect(el.style.getPropertyValue("--tuimap-map-bg")).toBe("transparent");
+    expect(el.querySelector(".tuimap-scale")).toBeNull();
     chart.destroy(); expect(chart.map.destroyed).toBe(true);
   });
   it("<tui-india-map> builds from attributes, takes data, fires events, and cleans up", async () => {
@@ -404,14 +404,14 @@ describe("India standalone map and HTML element", () => {
     el.data = { states: { Kerala: 5, Goa: 9 } };
     document.body.append(el);
     await wait();
-    expect(el.querySelectorAll(".tui-india-state").length).toBe(2);
-    expect(el.querySelector(".tui-india-search-input")).not.toBeNull();
-    expect(el.style.getPropertyValue("--tui-map-bg")).toBe("#0b1220");
+    expect(el.querySelectorAll(".tuimap-india-state").length).toBe(2);
+    expect(el.querySelector(".tuimap-india-search-input")).not.toBeNull();
+    expect(el.style.getPropertyValue("--tuimap-map-bg")).toBe("#0b1220");
     el.layer!.select({ state: "Goa" }, { animate: false });
     expect(events).toEqual(["GA"]);
     el.setAttribute("theme", "ocean"); await wait();
-    expect(el.style.getPropertyValue("--tui-map-bg")).toBe("#ecfeff");
-    el.remove(); expect(el.querySelector(".tui-india-state")).toBeNull();
+    expect(el.style.getPropertyValue("--tuimap-map-bg")).toBe("#ecfeff");
+    el.remove(); expect(el.querySelector(".tuimap-india-state")).toBeNull();
   });
 });
 
@@ -440,17 +440,17 @@ describe("India: everything ships with the library", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { fit: false, borders: { districts: true } });
     m.view.setZoom(5, { animate: false });
-    expect(c.classList.contains("tui-india--district-borders")).toBe(true); expect(c.classList.contains("tui-india--states")).toBe(true);
-    layer.setBorders({ districts: false }); expect(c.classList.contains("tui-india--district-borders")).toBe(false);
+    expect(c.classList.contains("tuimap-india--district-borders")).toBe(true); expect(c.classList.contains("tuimap-india--states")).toBe(true);
+    layer.setBorders({ districts: false }); expect(c.classList.contains("tuimap-india--district-borders")).toBe(false);
     layer.setBorders({ pincodes: true });
-    expect(c.classList.contains("tui-india--pincode-borders")).toBe(true); expect(c.classList.contains("tui-india--pin-lines")).toBe(false);
+    expect(c.classList.contains("tuimap-india--pincode-borders")).toBe(true); expect(c.classList.contains("tuimap-india--pin-lines")).toBe(false);
     m.view.setView([9.9816, 76.2999], 8, { animate: false });
-    expect(c.classList.contains("tui-india--pin-lines")).toBe(true); expect(layer.level).toBe("districts");
+    expect(c.classList.contains("tuimap-india--pin-lines")).toBe(true); expect(layer.level).toBe("districts");
     for (let i = 0; i < 200 && !m.features.get("india-p-682001"); i++) await wait(50);
     expect(m.features.get("india-p-682001")).toBeDefined();
-    m.view.setZoom(5, { animate: false }); expect(c.classList.contains("tui-india--pin-lines")).toBe(false);
+    m.view.setZoom(5, { animate: false }); expect(c.classList.contains("tuimap-india--pin-lines")).toBe(false);
     layer.destroy();
-    expect(c.classList.contains("tui-india--pincode-borders")).toBe(false);
+    expect(c.classList.contains("tuimap-india--pincode-borders")).toBe(false);
   }, 30000);
   it("can switch the pointer off for every region", () => {
     const m = make(); const layer = createIndiaLayer(m, { interactive: false });
@@ -459,14 +459,25 @@ describe("India: everything ships with the library", () => {
   it("has a state and district picker that selects and follows other selections", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { picker: true, fit: false });
-    const [st, di] = [...c.querySelectorAll<HTMLSelectElement>(".tui-india-picker select")];
+    const [st, di] = [...c.querySelectorAll<HTMLSelectElement>(".tuimap-india-picker select")];
     expect(st!.options.length).toBe(37); expect(st!.querySelectorAll("optgroup")).toHaveLength(2); expect(di!.disabled).toBe(true);
     st!.value = "KL"; st!.dispatchEvent(new Event("change"));
     expect(layer.selected?.state.code).toBe("KL"); expect(di!.disabled).toBe(false); expect(di!.options.length).toBe(15);
     di!.value = "KL-idukki"; di!.dispatchEvent(new Event("change")); expect(layer.selected?.district?.name).toBe("Idukki");
     layer.select({ state: "Goa" }, { animate: false }); expect(st!.value).toBe("GA");
     st!.value = ""; st!.dispatchEvent(new Event("change")); expect(layer.selected).toBeNull();
-    layer.destroy(); expect(c.querySelector(".tui-india-picker")).toBeNull();
+    layer.destroy(); expect(c.querySelector(".tuimap-india-picker")).toBeNull();
+  });
+  it("picker: the dropdowns can be your own selects", () => {
+    const m = make(); const c = m.surface!.container; const made: string[] = [];
+    const layer = createIndiaLayer(m, { picker: { createSelect: (kind) => { made.push(kind); const s = document.createElement("select"); s.className = `mine-${kind}`; return s; } }, fit: false });
+    expect(made).toEqual(["state", "district"]);
+    const st = c.querySelector<HTMLSelectElement>(".mine-state")!, di = c.querySelector<HTMLSelectElement>(".mine-district")!;
+    expect(st.classList.contains("tuimap-select")).toBe(false);
+    expect(st.options.length).toBe(37);
+    st.value = "KL"; st.dispatchEvent(new Event("change"));
+    expect(layer.selected?.state.code).toBe("KL"); expect(di.disabled).toBe(false);
+    layer.destroy();
   });
   it("has the sample chart data built in (population, repeatable random scores)", () => {
     expect(Object.keys(INDIA_POPULATION_2011)).toHaveLength(36);
@@ -482,6 +493,6 @@ describe("India: everything ships with the library", () => {
     const m = make(); const c = m.surface!.container;
     const layer = createIndiaLayer(m, { search: true, picker: true });
     const order = (sel: string) => Number(c.querySelector<HTMLElement>(sel)!.style.order);
-    expect(order(".tui-india-search")).toBeLessThan(order(".tui-india-picker")); expect(order(".tui-india-picker")).toBeLessThan(order(".tui-india-panel")); layer.destroy();
+    expect(order(".tuimap-india-search")).toBeLessThan(order(".tuimap-india-picker")); expect(order(".tuimap-india-picker")).toBeLessThan(order(".tuimap-india-panel")); layer.destroy();
   });
 });

@@ -26,7 +26,7 @@ const toolBtn = async (label) => click(...await centerOf(`[aria-label="${label}"
 const topEl = (x,y) => ev(`(()=>{const e=document.elementFromPoint(${x},${y}); return e? (e.className?.baseVal ?? e.className) + '|' + e.tagName : null})()`);
 
 // Make room: hide the panel so nothing covers the map and clear the starter circle
-await ev(`document.head.insertAdjacentHTML("beforeend", "<style id=hide-vehicles>.tui-track-layer{display:none}</style>")`);   // keep the simulated fleet out of the way of these clicks (vehicles spawn at random, barely move at this zoom, and would sometimes sit under a click target)
+await ev(`document.head.insertAdjacentHTML("beforeend", "<style id=hide-vehicles>.tuimap-track-layer{display:none}</style>")`);   // keep the simulated fleet out of the way of these clicks (vehicles spawn at random, barely move at this zoom, and would sometimes sit under a click target)
 await ev(`document.getElementById('collapse').click()`); await sleep(500);
 await ev(`window.__studio.drawing.list().forEach(id=>window.__studio.drawing.delete(id))`);
 await ev(`window.__studio.map.view.setView([28.6139,77.209],13)`); await sleep(100);
@@ -93,22 +93,22 @@ await click(1300,780); await toolBtn("Draw a polygon"); for (const q of [[500,25
 await click(1300,780); await sleep(100);                       // deselect
 const center = [630,350];
 await click(...center); await sleep(250);
-let open = await ev(`!!document.querySelector('.tui-popup')`); log(open, "polygon: click opens its popup", `selected=${await sel()}`);
-let xb = await centerOf('.tui-popup-close'); let top = xb && await topEl(...xb);
-log(!!top && top.includes("tui-popup-close"), "popup x is the topmost element where it is drawn (not covered by the edit overlay)", String(top));
-if (xb) { await click(...xb); await sleep(150); open = await ev(`!!document.querySelector('.tui-popup')`); log(!open, "popup x closes the popup (shape selected)", `still open=${open}`); }
-await click(1300,780); await sleep(100); await click(...center); await sleep(250); xb = await centerOf('.tui-popup-close');
-if (xb) { await click(...xb); await sleep(150); open = await ev(`!!document.querySelector('.tui-popup')`); log(!open, "popup x closes the popup (second time)", `still open=${open}`); } else log(false, "popup opens again");
-await click(...center); await sleep(200); await key("Escape","Escape",{vk:27}); await sleep(100); open = await ev(`!!document.querySelector('.tui-popup')`); log(!open, "Escape closes the popup");
+let open = await ev(`!!document.querySelector('.tuimap-popup')`); log(open, "polygon: click opens its popup", `selected=${await sel()}`);
+let xb = await centerOf('.tuimap-popup-close'); let top = xb && await topEl(...xb);
+log(!!top && top.includes("tuimap-popup-close"), "popup x is the topmost element where it is drawn (not covered by the edit overlay)", String(top));
+if (xb) { await click(...xb); await sleep(150); open = await ev(`!!document.querySelector('.tuimap-popup')`); log(!open, "popup x closes the popup (shape selected)", `still open=${open}`); }
+await click(1300,780); await sleep(100); await click(...center); await sleep(250); xb = await centerOf('.tuimap-popup-close');
+if (xb) { await click(...xb); await sleep(150); open = await ev(`!!document.querySelector('.tuimap-popup')`); log(!open, "popup x closes the popup (second time)", `still open=${open}`); } else log(false, "popup opens again");
+await click(...center); await sleep(200); await key("Escape","Escape",{vk:27}); await sleep(100); open = await ev(`!!document.querySelector('.tuimap-popup')`); log(!open, "Escape closes the popup");
 // clicking the selected shape again toggles its popup
-await click(...center); await sleep(150); const o1 = await ev(`!!document.querySelector('.tui-popup')`); await click(...center); await sleep(150); const o2 = await ev(`!!document.querySelector('.tui-popup')`);
+await click(...center); await sleep(150); const o1 = await ev(`!!document.querySelector('.tuimap-popup')`); await click(...center); await sleep(150); const o2 = await ev(`!!document.querySelector('.tuimap-popup')`);
 log(o1!==o2, "clicking the shape again toggles the popup", `${o1} -> ${o2}`);
 // dragging the shape while its popup is open must not leave a stale popup
 // marker popup
 await click(1300,780); await toolBtn("Add a marker"); await click(1000,200); await sleep(150); await click(1300,780); await sleep(100);
-const mk = await centerOf('[data-id^="shape-"].tui-marker'); await click(mk[0], mk[1]-10); await sleep(200);
-log(await ev(`!!document.querySelector('.tui-popup')`), "marker: click opens its popup");
-xb = await centerOf('.tui-popup-close'); if (xb) { await click(...xb); await sleep(150); log(!(await ev(`!!document.querySelector('.tui-popup')`)), "marker popup x closes it"); }
+const mk = await centerOf('[data-id^="shape-"].tuimap-marker'); await click(mk[0], mk[1]-10); await sleep(200);
+log(await ev(`!!document.querySelector('.tuimap-popup')`), "marker: click opens its popup");
+xb = await centerOf('.tuimap-popup-close'); if (xb) { await click(...xb); await sleep(150); log(!(await ev(`!!document.querySelector('.tuimap-popup')`)), "marker popup x closes it"); }
 
 // ================= selection, hover and alignment (shapes must stay on the map and behave one at a time)
 await ev(`window.__studio.drawing.list().forEach(id=>window.__studio.drawing.delete(id)); window.__studio.map.view.setView([28.6139,77.209],13)`); await sleep(900);
@@ -117,7 +117,7 @@ const polyA = (await ids()).at(-1);
 await click(1300,780); await toolBtn("Draw a polygon"); for (const q of [[760,260],[960,260],[960,460],[760,460]]) await click(...q); await key("Enter","Enter",{vk:13}); await sleep(200);
 const polyB = (await ids()).at(-1);
 await click(1300,780); await sleep(150);
-const fillOf = (id) => ev(`parseFloat(getComputedStyle(document.querySelector('.tui-feature[data-id="${id}"] path')).fillOpacity)`);
+const fillOf = (id) => ev(`parseFloat(getComputedStyle(document.querySelector('.tuimap-feature[data-id="${id}"] path')).fillOpacity)`);
 const handleCount = () => ev(`document.querySelectorAll('[data-role=vertex]').length + '/' + document.querySelectorAll('[data-role=outline]').length`);
 log(await handleCount()==="0/0", "nothing selected: no outline or handles anywhere", await handleCount());
 await move(550,320); await sleep(250); const hA = await fillOf(polyA), hB = await fillOf(polyB);
@@ -126,12 +126,12 @@ await click(550,320); await sleep(200);
 log(await sel()===polyA && await handleCount()==="4/1", "click selects only that polygon", `selected=${await sel()} vertices/outlines=${await handleCount()}`);
 await click(860,360); await sleep(200);
 log(await sel()===polyB && await handleCount()==="4/1", "clicking another polygon moves the selection to it alone", `selected=${await sel()} vertices/outlines=${await handleCount()}`);
-log(await ev(`!!window.__studio.map.features.get(${JSON.stringify(polyA)})`) && await ev(`document.querySelectorAll('.tui-feature').length`)===2, "the other shape is untouched");
+log(await ev(`!!window.__studio.map.features.get(${JSON.stringify(polyA)})`) && await ev(`document.querySelectorAll('.tuimap-feature').length`)===2, "the other shape is untouched");
 await click(1100,650); await sleep(200);
-log(await sel()===null && await handleCount()==="0/0" && await ev(`document.querySelectorAll('.tui-feature').length`)===2, "click on empty map hides outline and handles, shapes stay", `vertices/outlines=${await handleCount()}`);
-log(await ev(`document.querySelector('.tui-draw-snap').style.display`)==="none", "no snap indicator left behind after drawing");
+log(await sel()===null && await handleCount()==="0/0" && await ev(`document.querySelectorAll('.tuimap-feature').length`)===2, "click on empty map hides outline and handles, shapes stay", `vertices/outlines=${await handleCount()}`);
+log(await ev(`document.querySelector('.tuimap-draw-snap').style.display`)==="none", "no snap indicator left behind after drawing");
 // shapes must follow the map when it is zoomed and dragged
-const aligned = () => ev(`(()=>{const s=window.__studio, f=s.map.features.get(${JSON.stringify(polyA)}); const mr=document.getElementById('map').getBoundingClientRect(); const pts=f.geometry.coordinates[0].map(c=>s.map.surface.latLngToPoint([c[1],c[0]])); const b=document.querySelector('.tui-feature[data-id="${polyA}"] path').getBoundingClientRect();
+const aligned = () => ev(`(()=>{const s=window.__studio, f=s.map.features.get(${JSON.stringify(polyA)}); const mr=document.getElementById('map').getBoundingClientRect(); const pts=f.geometry.coordinates[0].map(c=>s.map.surface.latLngToPoint([c[1],c[0]])); const b=document.querySelector('.tuimap-feature[data-id="${polyA}"] path').getBoundingClientRect();
   const want=[Math.min(...pts.map(p=>p.x))+mr.left,Math.min(...pts.map(p=>p.y))+mr.top,Math.max(...pts.map(p=>p.x))+mr.left,Math.max(...pts.map(p=>p.y))+mr.top]; return Math.max(...[b.left,b.top,b.right,b.bottom].map((v,i)=>Math.abs(v-want[i])))})()`);
 await send("Input.dispatchMouseEvent",{type:"mouseWheel",x:700,y:350,deltaX:0,deltaY:-100}); await sleep(1300);
 log(await aligned()<1.5, "shapes stay aligned after a mouse-wheel zoom", `${(await aligned()).toFixed(2)} px`);
@@ -165,7 +165,7 @@ for (const q of [[540,290],[700,290],[700,430],[540,430]]) await click(...q); aw
 let fd = await feat(donut);
 log(fd.geometry.coordinates.length===2 && await ev(`document.querySelectorAll('[data-role=vertex]').length`)===8, "hole: tool draws it with real clicks; 8 vertex handles (4 + 4)", `rings=${fd.geometry.coordinates.length}`);
 const inHole = await hit(620,360), inRing = await hit(480,240);
-log(!String(inHole).includes("tui-draw-body") && !String(inHole).includes("tui-path") && String(inRing).includes("tui-draw-body"), "hole: the see-through part is not clickable, the ring around it is", `hole=${inHole} ring=${inRing}`);
+log(!String(inHole).includes("tuimap-draw-body") && !String(inHole).includes("tuimap-path") && String(inRing).includes("tuimap-draw-body"), "hole: the see-through part is not clickable, the ring around it is", `hole=${inHole} ring=${inRing}`);
 const holeHandle = await centerOf('[data-part="0-1"][data-index="1"]'); await dragTo(holeHandle,[holeHandle[0]+25,holeHandle[1]-20]);
 const hp = JSON.parse(await ev(`(()=>{const f=window.__studio.map.features.get(${JSON.stringify(donut)}); const mr=document.getElementById('map').getBoundingClientRect(); const c=f.geometry.coordinates[1][1]; const p=window.__studio.map.surface.latLngToPoint([c[1],c[0]]); return JSON.stringify([p.x+mr.left,p.y+mr.top])})()`));
 log(Math.abs(hp[0]-(holeHandle[0]+25))<2 && Math.abs(hp[1]-(holeHandle[1]-20))<2, "hole: dragging a hole vertex follows the mouse", JSON.stringify(hp.map(Math.round)));
@@ -186,74 +186,74 @@ await ev(`window.__studio.drawing.list().forEach(id=>window.__studio.drawing.del
 await ev(`document.getElementById('collapse').click()`); await sleep(500);   // show the side panel again for the Tools controls
 await ev(`document.querySelector('[data-tab=tools]').click()`); await sleep(400);
 await clickWith(700,420,0,"right"); await sleep(200);
-const menuBox = await ev(`(()=>{const m=document.querySelector('.tui-menu'); if(!m||m.hidden) return null; const r=m.getBoundingClientRect(); return JSON.stringify([r.left,r.top,r.right,r.bottom].map(Math.round))})()`);
+const menuBox = await ev(`(()=>{const m=document.querySelector('.tuimap-menu'); if(!m||m.hidden) return null; const r=m.getBoundingClientRect(); return JSON.stringify([r.left,r.top,r.right,r.bottom].map(Math.round))})()`);
 log(!!menuBox, "right-click opens the map's menu at the pointer", menuBox ?? "no menu");
-const labels = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.tui-menu [role=menuitem] span')].map(s=>s.textContent))`));
+const labels = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.tuimap-menu [role=menuitem] span')].map(s=>s.textContent))`));
 log(labels.includes("Directions from here") && labels.includes("Copy coordinates"), "menu lists directions and coordinate actions", labels.join(" | "));
 await key("Escape","Escape",{vk:27}); await sleep(100);
-log(!(await exists('.tui-menu:not([hidden])')), "Esc closes the menu");
+log(!(await exists('.tuimap-menu:not([hidden])')), "Esc closes the menu");
 
 // ---- marker gallery: tooltip on hover, drag
 await click(...await centerOfText('[data-panel=tools] .btn','Add marker gallery')); await sleep(500);
-const markerA = await centerOf('[data-id="gal-A"] .tui-pin'); await move(markerA[0], markerA[1]); await sleep(250);
-log(await text('.tui-tooltip')==="Labeled pin A" && await ev(`!document.querySelector('.tui-tooltip').hidden`), "hovering a marker shows its tooltip", await text('.tui-tooltip'));
+const markerA = await centerOf('[data-id="gal-A"] .tuimap-pin'); await move(markerA[0], markerA[1]); await sleep(250);
+log(await text('.tuimap-tooltip')==="Labeled pin A" && await ev(`!document.querySelector('.tuimap-tooltip').hidden`), "hovering a marker shows its tooltip", await text('.tuimap-tooltip'));
 await move(5,5); await sleep(150);
-log(await ev(`document.querySelector('.tui-tooltip').hidden`), "moving away hides the tooltip");
+log(await ev(`document.querySelector('.tuimap-tooltip').hidden`), "moving away hides the tooltip");
 const dragM = await centerOf('[data-id="gal-drag"]'); const before = await feat("gal-drag");
 await dragTo([dragM[0],dragM[1]-6],[dragM[0]+90,dragM[1]+40]); const afterM = await feat("gal-drag");
 log(afterM.version===before.version+1 && afterM.geometry.coordinates[0]!==before.geometry.coordinates[0], "a draggable marker follows the mouse and is saved", `version ${before.version} -> ${afterM.version}`);
 log(await ev(`window.__studio.map.view.getCenter().map(n=>n.toFixed(3)).join()`) === (await ev(`window.__studio.map.view.getCenter().map(n=>n.toFixed(3)).join()`)), "(map did not pan while dragging the marker)");
 
 // ---- search box: real typing + Enter, arrows, choose
-const inputPos = await centerOf('.tui-search-input'); await click(...inputPos);
+const inputPos = await centerOf('.tuimap-search-input'); await click(...inputPos);
 await send("Input.insertText",{text:"gate"}); await key("Enter","Enter",{vk:13}); await sleep(600);
-const nResults = await ev(`document.querySelectorAll('.tui-search-results li').length`);
+const nResults = await ev(`document.querySelectorAll('.tuimap-search-results li').length`);
 log(nResults>=2, "typing in the search box and pressing Enter lists places", `${nResults} results`);
 await key("Enter","Enter",{vk:13}); await sleep(2200);
 const c = JSON.parse(await ev(`JSON.stringify(window.__studio.map.view.getCenter())`));
-log(Math.abs(c[0]-28.6129)<0.01 && Math.abs(c[1]-77.2295)<0.01 && await exists('.tui-search-pin'), "choosing a result flies there and drops a pin", JSON.stringify(c.map(n=>+n.toFixed(4))));
+log(Math.abs(c[0]-28.6129)<0.01 && Math.abs(c[1]-77.2295)<0.01 && await exists('.tuimap-search-pin'), "choosing a result flies there and drops a pin", JSON.stringify(c.map(n=>+n.toFixed(4))));
 
 // ---- base map switcher
 await click(...await centerOf('[aria-label="Choose base map"]')); await sleep(150);
-await click(...await ev(`(()=>{const b=[...document.querySelectorAll('.tui-basemap-item')].find(b=>b.textContent==='Satellite'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`)); await sleep(2500);
-log(await ev(`window.__studio.map.layers.list().join()`)==="satellite" && await ev(`document.querySelectorAll('.tui-tile-loaded').length`)>0, "base map switcher: Satellite tiles load", `loaded=${await ev(`document.querySelectorAll('.tui-tile-loaded').length`)}`);
+await click(...await ev(`(()=>{const b=[...document.querySelectorAll('.tuimap-basemap-item')].find(b=>b.textContent==='Satellite'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`)); await sleep(2500);
+log(await ev(`window.__studio.map.layers.list().join()`)==="satellite" && await ev(`document.querySelectorAll('.tuimap-tile-loaded').length`)>0, "base map switcher: Satellite tiles load", `loaded=${await ev(`document.querySelectorAll('.tuimap-tile-loaded').length`)}`);
 await click(...await centerOf('[aria-label="Choose base map"]')); await sleep(150);
-await click(...await ev(`(()=>{const b=[...document.querySelectorAll('.tui-basemap-item')].find(b=>b.textContent==='Map'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`)); await sleep(1200);
+await click(...await ev(`(()=>{const b=[...document.querySelectorAll('.tuimap-basemap-item')].find(b=>b.textContent==='Map'); const r=b.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`)); await sleep(1200);
 
 // ---- heatmap toggle paints pixels
 await ev(`window.__studio.map.view.setView([28.6139,77.209],12,{animate:false})`); await sleep(300);
 const toggleByLabel = async (label) => click(...await ev(`(()=>{const l=[...document.querySelectorAll('[data-panel=tools] label.switch')].find(l=>l.textContent.includes(${JSON.stringify(label)})); l.scrollIntoView({block:'center'}); const r=l.querySelector('input').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`));
 await toggleByLabel("Heatmap"); await sleep(1500);
-const ink = await ev(`(()=>{const c=document.querySelector('canvas.tui-heatmap'); if(!c) return -1; const x=c.getContext('2d'); const d=x.getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]>40) n++; return n})()`);
+const ink = await ev(`(()=>{const c=document.querySelector('canvas.tuimap-heatmap'); if(!c) return -1; const x=c.getContext('2d'); const d=x.getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]>40) n++; return n})()`);
 log(ink>2000, "heatmap toggle paints colored heat on the canvas", `${ink} painted pixels`);
 await toggleByLabel("Heatmap"); await sleep(200);
-log(!(await exists('canvas.tui-heatmap')), "turning the heatmap off removes it");
+log(!(await exists('canvas.tuimap-heatmap')), "turning the heatmap off removes it");
 
 // ---- directions with real clicks (live OSRM; skipped if the service is unreachable)
 await ev(`window.__studio.map.view.setView([28.6139,77.209],14,{animate:false})`); await sleep(400);
-await click(...await centerOfText('[data-panel=tools] .tui-dir-btn','Set start'));
+await click(...await centerOfText('[data-panel=tools] .tuimap-dir-btn','Set start'));
 await click(600,400);
-await click(...await centerOfText('[data-panel=tools] .tui-dir-btn','Set destination'));
+await click(...await centerOfText('[data-panel=tools] .tuimap-dir-btn','Set destination'));
 await click(1000,500);
-let summary = ""; for (let i=0;i<30;i++) { await sleep(500); summary = (await text('.tui-dir-summary')) ?? ""; if (/km|m ·/.test(summary) && /min/.test(summary)) break; if (/HTTP|failed|No route/.test(summary)) break; }
+let summary = ""; for (let i=0;i<30;i++) { await sleep(500); summary = (await text('.tuimap-dir-summary')) ?? ""; if (/km|m ·/.test(summary) && /min/.test(summary)) break; if (/HTTP|failed|No route/.test(summary)) break; }
 if (/min/.test(summary)) {
-  log(await ev(`document.querySelectorAll('.tui-route').length`)===1 && await ev(`document.querySelectorAll('[data-id=dir-start],[data-id=dir-end]').length`)===2, "directions: two clicks draw a route between draggable A and B pins", summary);
-  const steps = await ev(`document.querySelectorAll('.tui-dir-steps li').length`); log(steps>=2, "turn-by-turn steps are listed", `${steps} steps`);
+  log(await ev(`document.querySelectorAll('.tuimap-route').length`)===1 && await ev(`document.querySelectorAll('[data-id=dir-start],[data-id=dir-end]').length`)===2, "directions: two clicks draw a route between draggable A and B pins", summary);
+  const steps = await ev(`document.querySelectorAll('.tuimap-dir-steps li').length`); log(steps>=2, "turn-by-turn steps are listed", `${steps} steps`);
   // ---- the directions buttons react to the pointer: hover tint, pressed mode, danger color
-  const btnStyle = (label) => ev(`(()=>{const b=[...document.querySelectorAll('[data-panel=tools] .tui-dir-btn')].find(b=>b.textContent.trim()===${JSON.stringify(label)}); const c=getComputedStyle(b); return JSON.stringify({bg:c.backgroundColor, border:c.borderTopColor, color:c.color, cursor:c.cursor, pressed:b.getAttribute('aria-pressed')})})()`).then(J);
-  const swapAt = await centerOfText('[data-panel=tools] .tui-dir-btn', 'Swap');
+  const btnStyle = (label) => ev(`(()=>{const b=[...document.querySelectorAll('[data-panel=tools] .tuimap-dir-btn')].find(b=>b.textContent.trim()===${JSON.stringify(label)}); const c=getComputedStyle(b); return JSON.stringify({bg:c.backgroundColor, border:c.borderTopColor, color:c.color, cursor:c.cursor, pressed:b.getAttribute('aria-pressed')})})()`).then(J);
+  const swapAt = await centerOfText('[data-panel=tools] .tuimap-dir-btn', 'Swap');
   await move(swapAt[0] + 400, swapAt[1]); await sleep(250); const idle = await btnStyle("Swap");
   await move(...swapAt); await sleep(300); const hot = await btnStyle("Swap");
   log(idle.bg !== hot.bg && hot.cursor === "pointer", "directions: a button gets a hover tint and a pointer cursor", `${idle.bg} -> ${hot.bg}`);
   const drive = await btnStyle("Drive"), walk = await btnStyle("Walk");
   log(drive.pressed === "true" && drive.bg !== walk.bg && drive.color !== walk.color, "directions: the chosen travel mode is clearly marked", `${drive.bg} vs ${walk.bg}`);
-  const clearAt = await centerOfText('[data-panel=tools] .tui-dir-btn', 'Clear'); await move(...clearAt); await sleep(300);
+  const clearAt = await centerOfText('[data-panel=tools] .tuimap-dir-btn', 'Clear'); await move(...clearAt); await sleep(300);
   log((await btnStyle("Clear")).color.startsWith("rgb(220, 38, 38)"), "directions: Clear is drawn in the danger color");
   await move(swapAt[0] + 400, swapAt[1]);
   await sleep(1800);   // the map is still flying to the route: let it settle so the pin is where we aim
   const bPos = await centerOf('[data-id="dir-end"]'); const oldSummary = summary;
   await dragTo([bPos[0],bPos[1]-8],[bPos[0]-120,bPos[1]+60]); await sleep(300);
-  let s2 = ""; for (let i=0;i<30;i++) { await sleep(500); s2 = (await text('.tui-dir-summary')) ?? ""; if (s2 !== oldSummary && /min/.test(s2)) break; }
+  let s2 = ""; for (let i=0;i<30;i++) { await sleep(500); s2 = (await text('.tuimap-dir-summary')) ?? ""; if (s2 !== oldSummary && /min/.test(s2)) break; }
   log(s2 !== oldSummary && /min/.test(s2), "dragging the B pin recomputes the route", s2);
 } else console.log(`SKIP  directions: routing service unavailable (${summary || "no answer"})`);
 await ev(`document.getElementById("hide-vehicles")?.remove()`);
@@ -261,10 +261,10 @@ await ev(`document.getElementById("collapse").click()`); await sleep(500);   // 
 // ================= vehicle card, follow
 await ev(`document.querySelector('[data-tab=fleet]').click()`); await sleep(600);
 await ev(`[...document.querySelectorAll('[data-panel=fleet] .btn')].find(b=>b.textContent.trim()==='Pause')?.click()`); await sleep(1500);   // stop the simulation so the vehicle holds still
-const vv = await centerOf('.tui-vehicle'); await click(...vv); await sleep(250);
-let card = await ev(`(()=>{const c=document.querySelector('.tui-track-card'); return !!c && !c.hidden})()`); log(card, "vehicle: click opens the info card");
-const fb = await centerOf('.tui-track-card-follow'); await click(...fb); await sleep(1100); log(await ev(`window.__studio.trackLayer.followingId`) !== null, "card: Follow button works");
-const cb = await centerOf('.tui-track-card-close'); await click(...cb); await sleep(200); card = await ev(`(()=>{const c=document.querySelector('.tui-track-card'); return !!c && !c.hidden})()`); log(!card, "card: x closes it", `still open=${card}`);
+const vv = await centerOf('.tuimap-vehicle'); await click(...vv); await sleep(250);
+let card = await ev(`(()=>{const c=document.querySelector('.tuimap-track-card'); return !!c && !c.hidden})()`); log(card, "vehicle: click opens the info card");
+const fb = await centerOf('.tuimap-track-card-follow'); await click(...fb); await sleep(1100); log(await ev(`window.__studio.trackLayer.followingId`) !== null, "card: Follow button works");
+const cb = await centerOf('.tuimap-track-card-close'); await click(...cb); await sleep(200); card = await ev(`(()=>{const c=document.querySelector('.tuimap-track-card'); return !!c && !c.hidden})()`); log(!card, "card: x closes it", `still open=${card}`);
 await click(...vv); await sleep(150); await click(1200,300); await sleep(150);
 await dragTo([1000,500],[1100,520]); await sleep(150); log(await ev(`window.__studio.trackLayer.followingId`)===null, "dragging the map stops follow mode");
 
@@ -280,17 +280,17 @@ log(await ev(`${ilayer}.selected?.state.code`) === "KL", "India: a real click on
 log(await ev(`${ilayer}.level`) === "districts", "India: the map zoomed in and shows districts", `zoom ${(await ev(`window.__studio.map.view.getZoom().toFixed(1)`))}`);
 const idk = await px(await distLabel("KL-idukki"));
 await move(...idk); await sleep(300);
-const tipText = await ev(`(()=>{const t=document.querySelector('.tui-india-tip'); return t && !t.hidden ? t.textContent : null})()`);
+const tipText = await ev(`(()=>{const t=document.querySelector('.tuimap-india-tip'); return t && !t.hidden ? t.textContent : null})()`);
 log(/Idukki/.test(tipText ?? ""), "India: hovering a district shows its name", String(tipText));
 await click(...idk); await sleep(2200);
 log(await ev(`${ilayer}.selected?.district?.name`) === "Idukki", "India: a real click on a district selects it");
-const look = J(await ev(`(()=>{ const m=document.getElementById('map'); const p=document.querySelector('[data-id="india-selected"] path'); const c=getComputedStyle(m), s=getComputedStyle(p); return JSON.stringify({outline:c.outlineStyle+' '+c.outlineWidth, fill:s.fill, filter:s.filter, focus:document.activeElement===m, popup: !!document.querySelector('.tui-popup-box')}) })()`));
+const look = J(await ev(`(()=>{ const m=document.getElementById('map'); const p=document.querySelector('[data-id="india-selected"] path'); const c=getComputedStyle(m), s=getComputedStyle(p); return JSON.stringify({outline:c.outlineStyle+' '+c.outlineWidth, fill:s.fill, filter:s.filter, focus:document.activeElement===m, popup: !!document.querySelector('.tuimap-popup-box')}) })()`));
 log(look.fill === "none" && look.filter === "none", "India: the selection is only a border (no fill, no filter, no shadow box)", JSON.stringify(look));
 log(look.outline.startsWith("none") || look.outline.endsWith(" 0px"), "India: a click leaves no focus rectangle on the map", look.outline);
 const centerBefore = await ev(`JSON.stringify(window.__studio.map.view.getCenter())`);
 await dragTo([900,500],[760,420]); await sleep(200);
 log(await ev(`JSON.stringify(window.__studio.map.view.getCenter())`) !== centerBefore, "India: dragging the map still pans over the districts");
-const crumbs = await centerOf('.tui-india-crumbs button'); await click(...crumbs); await sleep(2500);
+const crumbs = await centerOf('.tuimap-india-crumbs button'); await click(...crumbs); await sleep(2500);
 log(await ev(`${ilayer}.selected`) === null && await ev(`${ilayer}.level`) === "states", "India: breadcrumb 'India' returns to the whole country");
 // ---- clusters over the chart: a click on a cluster zooms into it; it must not select the district or state under it
 await ev(`document.querySelector('[data-tab=data]').click()`); await sleep(2500);
@@ -298,7 +298,7 @@ await ev(`window.__studio.map.view.setView([22.5,80],5,{animate:false})`); await
 const zoomBefore = await ev(`window.__studio.map.view.getZoom()`);
 const mumbai = await px([19.08, 72.88]);
 await move(...mumbai); await sleep(300);
-const overPoint = await ev(`(()=>({cls:document.getElementById('map').classList.contains('tui-over-point'), cursor:document.getElementById('map').style.cursor, tip:(()=>{const t=document.querySelector('.tui-india-tip'); return !!t && !t.hidden})()}))()`);
+const overPoint = await ev(`(()=>({cls:document.getElementById('map').classList.contains('tuimap-over-point'), cursor:document.getElementById('map').style.cursor, tip:(()=>{const t=document.querySelector('.tuimap-india-tip'); return !!t && !t.hidden})()}))()`);
 log(overPoint.cls && overPoint.cursor === "pointer" && !overPoint.tip, "clusters over the chart: the pointer on a cluster does not show the region's tooltip", JSON.stringify(overPoint));
 await click(...mumbai); await sleep(1800);
 const afterCluster = await ev(`(()=>({zoom:window.__studio.map.view.getZoom(), selected:window.__studio.india.layer.selected?.state.name ?? null}))()`);
@@ -307,7 +307,7 @@ const clickAgain = await px([19.08, 72.88]); await click(...clickAgain); await s
 const second = await ev(`(()=>({zoom:window.__studio.map.view.getZoom(), selected:window.__studio.india.layer.selected?.state.name ?? null, count:window.__studio.pointLayer().stats().drawn}))()`);
 log(second.selected === null && second.zoom >= afterCluster.zoom - 0.01, "clusters over the chart: clicking again still selects no region and does not zoom out to one", JSON.stringify(second));
 await ev(`window.__studio.india.layer.reset({animate:false})`); await ev(`document.querySelector('[data-tab=draw]').click()`); await sleep(300);
-const searchBox = await ev(`(()=>{const i=document.querySelector('.tui-search-input'); const c=getComputedStyle(i); return JSON.stringify([c.borderTopWidth, c.backgroundColor, i.getBoundingClientRect().height])})()`);
+const searchBox = await ev(`(()=>{const i=document.querySelector('.tuimap-search-input'); const c=getComputedStyle(i); return JSON.stringify([c.borderTopWidth, c.backgroundColor, i.getBoundingClientRect().height])})()`);
 log(J(searchBox)[0] === "0px" && J(searchBox)[1] === "rgba(0, 0, 0, 0)", "search box: the input has no inner border or fill (page CSS cannot leak in)", searchBox);
 console.log(failed ? `\n${failed} real-input check(s) failed` : "\nAll real-input checks passed");
 b.close();

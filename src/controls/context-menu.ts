@@ -43,20 +43,20 @@ export function createContextMenu(map: MapController, options: ContextMenuOption
   if (!map.surface) throw new Error("the context menu needs an engine with a surface (the default TuiMapEngine has one)");
   const surface = map.surface;
   const menu = document.createElement("div");
-  menu.className = "tui-menu"; menu.setAttribute("role", "menu"); menu.hidden = true; menu.tabIndex = -1;
+  menu.className = "tuimap-menu"; menu.setAttribute("role", "menu"); menu.hidden = true; menu.tabIndex = -1;
   const remove = surface.addOverlay(menu, 30);
   let items: HTMLButtonElement[] = [], focus = -1;
 
   const close = () => { if (!menu.hidden) { menu.hidden = true; menu.replaceChildren(); items = []; focus = -1; surface.container.focus({ preventScroll: true }); } };
-  const setFocus = (i: number) => { focus = i; items.forEach((b, k) => b.classList.toggle("tui-menu-item--on", k === i)); items[i]?.focus({ preventScroll: true }); };
+  const setFocus = (i: number) => { focus = i; items.forEach((b, k) => b.classList.toggle("tuimap-menu-item--on", k === i)); items[i]?.focus({ preventScroll: true }); };
 
   function open(context: ContextMenuContext) {
     const list = typeof options.items === "function" ? options.items(context) : options.items;
     menu.replaceChildren(); items = [];
     for (const item of list) {
-      if (item.separator) { const hr = document.createElement("div"); hr.className = "tui-menu-sep"; hr.setAttribute("role", "separator"); menu.append(hr); continue; }
+      if (item.separator) { const hr = document.createElement("div"); hr.className = "tuimap-menu-sep"; hr.setAttribute("role", "separator"); menu.append(hr); continue; }
       const b = document.createElement("button");
-      b.type = "button"; b.className = "tui-menu-item"; b.setAttribute("role", "menuitem"); b.disabled = !!item.disabled;
+      b.type = "button"; b.className = "tuimap-menu-item"; b.setAttribute("role", "menuitem"); b.disabled = !!item.disabled;
       b.append(Object.assign(document.createElement("span"), { textContent: item.label }));
       if (item.hint) b.append(Object.assign(document.createElement("small"), { textContent: item.hint }));
       b.addEventListener("click", () => { close(); item.onSelect?.(context); });

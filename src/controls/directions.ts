@@ -87,21 +87,21 @@ export function createDirectionsControl(map: MapController, options: DirectionsO
 
   // ---- panel
   const ui = options.ui !== false;
-  const root = el("div", "tui-dir");
-  const summary = el("div", "tui-dir-summary"); summary.hidden = true;
-  const steps = el("ol", "tui-dir-steps"); steps.hidden = true;
-  const points = el("div", "tui-dir-points");
-  const btn = (text: string, on: () => void, cls = "") => { const b = el("button", `tui-dir-btn ${cls}`.trim(), text); b.type = "button"; b.addEventListener("click", on); return b; };
-  const modes = el("div", "tui-dir-modes"); modes.setAttribute("role", "group"); modes.setAttribute("aria-label", "Travel mode");
+  const root = el("div", "tuimap-dir");
+  const summary = el("div", "tuimap-dir-summary"); summary.hidden = true;
+  const steps = el("ol", "tuimap-dir-steps"); steps.hidden = true;
+  const points = el("div", "tuimap-dir-points");
+  const btn = (text: string, on: () => void, cls = "") => { const b = el("button", `tuimap-dir-btn ${cls}`.trim(), text); b.type = "button"; b.addEventListener("click", on); return b; };
+  const modes = el("div", "tuimap-dir-modes"); modes.setAttribute("role", "group"); modes.setAttribute("aria-label", "Travel mode");
   const modeButtons = (["driving", "walking", "cycling"] as const).map((m) => { const b = btn(m === "driving" ? "Drive" : m === "walking" ? "Walk" : "Cycle", () => setMode(m)); b.dataset["mode"] = m; return b; });
   modes.append(...modeButtons);
   const startBtn = btn("Set start", () => pickPoint("start")), endBtn = btn("Set destination", () => pickPoint("end"));
   if (ui) {
-    const head = el("div", "tui-dir-head", "Directions");
-    root.append(head, el("div", "tui-dir-row"), points, modes, summary, steps);
-    root.children[1].append(startBtn, endBtn, btn("Swap", () => swap()), btn("Clear", () => clear(), "tui-dir-danger"));
+    const head = el("div", "tuimap-dir-head", "Directions");
+    root.append(head, el("div", "tuimap-dir-row"), points, modes, summary, steps);
+    root.children[1].append(startBtn, endBtn, btn("Swap", () => swap()), btn("Clear", () => clear(), "tuimap-dir-danger"));
   }
-  if (options.mount) root.classList.add("tui-dir--embedded");
+  if (options.mount) root.classList.add("tuimap-dir--embedded");
   let removeControl: (() => void) | null = !ui ? null : options.mount ? (options.mount.append(root), () => root.remove()) : addControl(map, root, options.position ?? "top-left", { order: CONTROL_ORDER.directions });
   for (const t of ["pointerdown", "wheel"] as const) root.addEventListener(t, (e) => e.stopPropagation());
 

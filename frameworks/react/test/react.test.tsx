@@ -23,12 +23,12 @@ describe("React adapter", () => {
       </StrictMode>
     );
     await act(async () => root.render(app([28.6139, 77.209])));
-    expect(host.querySelectorAll(".tui-tile-pane").length).toBe(1);
-    expect(host.querySelectorAll(".tui-marker")).toHaveLength(1);
+    expect(host.querySelectorAll(".tuimap-tile-pane").length).toBe(1);
+    expect(host.querySelectorAll(".tuimap-marker")).toHaveLength(1);
     await act(async () => root.render(app([19.07, 72.87])));
-    expect(host.querySelectorAll(".tui-marker")).toHaveLength(1);
+    expect(host.querySelectorAll(".tuimap-marker")).toHaveLength(1);
     await act(async () => root.render(app([19.07, 72.87], false)));
-    expect(host.querySelectorAll(".tui-marker")).toHaveLength(0);
+    expect(host.querySelectorAll(".tuimap-marker")).toHaveLength(0);
     await act(async () => root.unmount());
     expect(host.innerHTML).toBe("");
   });
@@ -45,13 +45,13 @@ describe("React India map", () => {
     const picked: (string | null)[] = [];
     const app = (theme: string, data: Record<string, number>) => <TuiIndiaMap theme={theme} data={{ states: data }} states={["Kerala", "Goa"]} search onSelect={(i) => picked.push(i ? i.state.code : null)} />;
     await act(async () => root.render(app("ocean", { Kerala: 1, Goa: 2 })));
-    for (let i = 0; i < 40 && !host.querySelector(".tui-india-state"); i++) await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    expect(host.querySelectorAll(".tui-india-state")).toHaveLength(2);
-    expect(host.querySelector(".tui-india-search-input")).not.toBeNull();
-    const box = host.querySelector<HTMLElement>(".tui-map")!;
-    expect(box.style.getPropertyValue("--tui-map-bg")).toBe("#ecfeff");
+    for (let i = 0; i < 40 && !host.querySelector(".tuimap-india-state"); i++) await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(host.querySelectorAll(".tuimap-india-state")).toHaveLength(2);
+    expect(host.querySelector(".tuimap-india-search-input")).not.toBeNull();
+    const box = host.querySelector<HTMLElement>(".tuimap-map")!;
+    expect(box.style.getPropertyValue("--tuimap-map-bg")).toBe("#ecfeff");
     await act(async () => root.render(app("dark", { Kerala: 5, Goa: 1 })));
-    expect(box.style.getPropertyValue("--tui-map-bg")).toBe("#0b1220");
+    expect(box.style.getPropertyValue("--tuimap-map-bg")).toBe("#0b1220");
     host.querySelector('[data-id="india-s-GA"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(picked).toEqual(["GA"]);
     await act(async () => root.unmount());

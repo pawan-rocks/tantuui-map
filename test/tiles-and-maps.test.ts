@@ -18,7 +18,7 @@ function sized(w = 800, h = 600) {
   return el;
 }
 const make = (o: Partial<Parameters<typeof createMap>[0]> = {}) => { const m = createMap({ container: sized(), center: [28.6, 77.2], zoom: 5, ...o }); maps.push(m); return m; };
-const srcs = (m: TantuMap) => [...m.surface!.container.querySelectorAll<HTMLImageElement>("img.tui-tile")].map((i) => i.getAttribute("src") ?? "");
+const srcs = (m: TantuMap) => [...m.surface!.container.querySelectorAll<HTMLImageElement>("img.tuimap-tile")].map((i) => i.getAttribute("src") ?? "");
 
 describe("custom tile layers", () => {
   it("fills every placeholder, anywhere and more than once (a Google-style or a private server URL)", () => {
@@ -67,9 +67,9 @@ describe("several maps on one page", () => {
     const c = chart.surface!.container, p = plain.surface!.container;
     // Separate features, separate classes and separate controls
     expect(chart.features.list().length).toBeGreaterThan(800); expect(plain.features.list().map((f) => f.id)).toEqual(["m"]);
-    expect(c.classList.contains("tui-india")).toBe(true); expect(p.classList.contains("tui-india")).toBe(false);
-    expect(c.querySelector(".tui-india-search")).not.toBeNull(); expect(p.querySelector(".tui-india-search")).toBeNull();
-    expect(p.querySelector(".tui-india-labels")).toBeNull();
+    expect(c.classList.contains("tuimap-india")).toBe(true); expect(p.classList.contains("tuimap-india")).toBe(false);
+    expect(c.querySelector(".tuimap-india-search")).not.toBeNull(); expect(p.querySelector(".tuimap-india-search")).toBeNull();
+    expect(p.querySelector(".tuimap-india-labels")).toBeNull();
     // Using one does not move or change the other
     const before = plain.view.getCenter();
     layer.select({ state: "Kerala" }, { animate: false });
@@ -77,8 +77,8 @@ describe("several maps on one page", () => {
     plain.view.setView([10, 10], 6, { animate: false });
     expect(chart.view.getZoom()).toBeGreaterThan(6);
     // Clicking a marker on one map opens its popup there only
-    p.querySelector<HTMLElement>(".tui-marker")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(p.querySelector(".tui-popup-box")).not.toBeNull(); expect(c.querySelector(".tui-popup-box")).toBeNull();
+    p.querySelector<HTMLElement>(".tuimap-marker")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(p.querySelector(".tuimap-popup-box")).not.toBeNull(); expect(c.querySelector(".tuimap-popup-box")).toBeNull();
     // Destroying the chart leaves the other map working
     layer.destroy(); chart.destroy();
     expect(plain.destroyed).toBe(false);
@@ -90,13 +90,13 @@ describe("several maps on one page", () => {
     const a = make({ zoom: 4.5 }), b = make({ zoom: 4.5 });
     const la = createIndiaLayer(a, { theme: "dark", data: { states: { Kerala: 1, Goa: 2 } } }), lb = createIndiaLayer(b, { theme: "ocean", states: ["Goa"] });
     expect(a.features.list().length).toBeGreaterThan(b.features.list().length);
-    expect(a.surface!.container.style.getPropertyValue("--tui-map-bg")).toBe("#0b1220");
-    expect(b.surface!.container.style.getPropertyValue("--tui-map-bg")).toBe("#ecfeff");
+    expect(a.surface!.container.style.getPropertyValue("--tuimap-map-bg")).toBe("#0b1220");
+    expect(b.surface!.container.style.getPropertyValue("--tuimap-map-bg")).toBe("#ecfeff");
     const seen: string[] = [];
     la.on("select", (i) => seen.push(`a:${i?.state.code}`)); lb.on("select", (i) => seen.push(`b:${i?.state.code}`));
     la.select({ state: "Kerala" }, { animate: false }); lb.select({ state: "Goa" }, { animate: false });
     expect(seen).toEqual(["a:KL", "b:GA"]);
-    la.destroy(); expect(b.features.get("india-s-GA")).toBeDefined(); expect(b.surface!.container.classList.contains("tui-india")).toBe(true);
+    la.destroy(); expect(b.features.get("india-s-GA")).toBeDefined(); expect(b.surface!.container.classList.contains("tuimap-india")).toBe(true);
     lb.destroy();
   });
 });
@@ -134,16 +134,16 @@ describe("point layers over India regions", () => {
     const { m, regions, pts, at } = clusterSetup(); const c = m.surface!.container;
     await new Promise((r) => setTimeout(r, 60));
     c.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: at.x, clientY: at.y }));
-    expect(c.classList.contains("tui-over-point")).toBe(true);
+    expect(c.classList.contains("tuimap-over-point")).toBe(true);
     c.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 5, clientY: 5 }));
-    expect(c.classList.contains("tui-over-point")).toBe(false);
-    pts.destroy(); expect(c.classList.contains("tui-over-point")).toBe(false); regions.destroy();
+    expect(c.classList.contains("tuimap-over-point")).toBe(false);
+    pts.destroy(); expect(c.classList.contains("tuimap-over-point")).toBe(false); regions.destroy();
   });
   it("leaves clicks on markers, vehicles, buttons and menus to them, even over a cluster", async () => {
     const { m, regions, pts, at } = clusterSetup(); const c = m.surface!.container;
     await new Promise((r) => setTimeout(r, 60));
     const seen: number[] = []; pts.on("clusterclick", (e) => seen.push(e.count));
-    for (const cls of ["tui-vehicle", "tui-track-card", "tui-menu", "tui-draw-toolbar"]) {
+    for (const cls of ["tuimap-vehicle", "tuimap-track-card", "tuimap-menu", "tuimap-draw-toolbar"]) {
       const el = document.createElement("div"); el.className = cls; c.append(el);
       el.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: at.x, clientY: at.y })); el.remove();
     }
@@ -175,14 +175,14 @@ describe("stacking: names sit under markers, point layers and other shapes", () 
     const c = m.surface!.container;
     const z = (el: Element) => Number((el as HTMLElement).style.zIndex);
     const order = (el: Element) => [...c.children].indexOf(el);
-    const base = c.querySelector(".tui-vector-pane--base")!, top = [...c.querySelectorAll(".tui-vector-pane")].find((e) => e !== base)!;
-    const labels = c.querySelector(".tui-india-labels")!;
-    const markers = c.querySelector(".tui-marker-pane")!;
+    const base = c.querySelector(".tuimap-vector-pane--base")!, top = [...c.querySelectorAll(".tuimap-vector-pane")].find((e) => e !== base)!;
+    const labels = c.querySelector(".tuimap-india-labels")!;
+    const markers = c.querySelector(".tuimap-marker-pane")!;
     expect(base.querySelector('[data-id="india-s-KL"]')).not.toBeNull();
     expect(top.querySelector('[data-id="india-s-KL"]')).toBeNull();
     expect(top.querySelector('[data-id="mine"]')).not.toBeNull();
     // Base shapes < names < other shapes <= markers <= point layers, by z-index and then by order in the page
-    const stack = [base, labels, top, markers, c.querySelector(".tui-point-layer")!];
+    const stack = [base, labels, top, markers, c.querySelector(".tuimap-point-layer")!];
     for (let i = 1; i < stack.length; i++) { const a = stack[i - 1]!, b = stack[i]!; expect(z(a) < z(b) || (z(a) === z(b) && order(a) < order(b)), `${a.getAttribute("class")} should be under ${b.getAttribute("class")}`).toBe(true); }
     expect(z(base)).toBeLessThan(z(labels)); expect(z(labels)).toBeLessThan(z(top));
     points.destroy(); layer.destroy();
@@ -191,7 +191,7 @@ describe("stacking: names sit under markers, point layers and other shapes", () 
     const m = make({ zoom: 6 });
     const layer = createIndiaLayer(m, { states: ["Kerala"], panel: false });
     layer.select({ state: "Kerala" }, { animate: false });
-    expect(m.surface!.container.querySelector(".tui-vector-pane--base [data-id='india-selected']")).not.toBeNull();
+    expect(m.surface!.container.querySelector(".tuimap-vector-pane--base [data-id='india-selected']")).not.toBeNull();
     layer.destroy();
   });
 });

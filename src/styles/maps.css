@@ -1,397 +1,420 @@
 /* TantuUI Maps base styles. Override the custom properties to theme the map. */
-.tui-map {
-  --tui-map-primary: #2563eb;
-  --tui-map-surface: #fff;
-  --tui-map-text: #1f2937;
-  --tui-map-border: rgba(0, 0, 0, 0.2);
-  --tui-map-radius: 6px;
-  --tui-map-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-  --tui-map-bg: #e5e3df;
+.tuimap-map {
+  --tuimap-map-primary: #2563eb;
+  --tuimap-map-surface: #fff;
+  --tuimap-map-text: #1f2937;
+  --tuimap-map-border: rgba(0, 0, 0, 0.2);
+  --tuimap-map-radius: 6px;
+  --tuimap-map-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --tuimap-map-bg: #e5e3df;
 
   /* ---- Shapes: polygons, lines, circles, rectangles. A feature's properties.style (inline) and properties.className win over these. */
-  --tui-shape-stroke: var(--tui-map-primary);
-  --tui-shape-fill: var(--tui-shape-stroke);
-  --tui-shape-stroke-width: 3px;
-  --tui-shape-stroke-opacity: 0.9;
-  --tui-shape-fill-opacity: 0.2;
-  --tui-shape-fill-opacity-hover: 0.32;
+  --tuimap-shape-stroke: var(--tuimap-map-primary);
+  --tuimap-shape-fill: var(--tuimap-shape-stroke);
+  --tuimap-shape-stroke-width: 3px;
+  --tuimap-shape-stroke-opacity: 0.9;
+  --tuimap-shape-fill-opacity: 0.2;
+  --tuimap-shape-fill-opacity-hover: 0.32;
   /* ---- Drawing and editing */
-  --tui-draw-accent: var(--tui-map-primary);       /* outline and handles of the selected shape, rubber band */
-  --tui-draw-draft-fill: color-mix(in srgb, var(--tui-draw-accent) 7%, transparent);  /* preview while drawing; "transparent" turns it off */
-  --tui-draw-handle-fill: #fff;
-  --tui-draw-handle-radius: 6px;
-  --tui-draw-snap: #f59e0b;
-  --tui-draw-invalid: #dc2626;
+  --tuimap-draw-accent: var(--tuimap-map-primary);       /* outline and handles of the selected shape, rubber band */
+  --tuimap-draw-draft-fill: color-mix(in srgb, var(--tuimap-draw-accent) 7%, transparent);  /* preview while drawing; "transparent" turns it off */
+  --tuimap-draw-handle-fill: #fff;
+  --tuimap-draw-handle-radius: 6px;
+  --tuimap-draw-snap: #f59e0b;
+  --tuimap-draw-invalid: #dc2626;
   /* ---- Markers, tracking, geofences */
-  --tui-pin-color: var(--tui-map-primary);
-  --tui-vehicle-moving: #16a34a; --tui-vehicle-idle: #f59e0b; --tui-vehicle-offline: #9ca3af;
-  --tui-geofence-stroke: var(--tui-map-primary);
-  --tui-geofence-fill: color-mix(in srgb, var(--tui-geofence-stroke) 8%, transparent);
-  --tui-geofence-occupied: #16a34a;
-  /* ---- Form fields: .tui-input, .tui-select (use them in your own panels too) and the map's search box */
-  --tui-field-bg: var(--tui-map-surface);
-  --tui-field-border: var(--tui-map-border);
-  --tui-field-radius: 8px;
-  --tui-field-height: 36px;
-  --tui-field-focus: var(--tui-map-primary);
-  position: relative; overflow: hidden; background: var(--tui-map-bg);
+  --tuimap-pin-color: var(--tuimap-map-primary);
+  --tuimap-vehicle-moving: #16a34a; --tuimap-vehicle-idle: #f59e0b; --tuimap-vehicle-offline: #9ca3af;
+  --tuimap-geofence-stroke: var(--tuimap-map-primary);
+  --tuimap-geofence-fill: color-mix(in srgb, var(--tuimap-geofence-stroke) 8%, transparent);
+  --tuimap-geofence-occupied: #16a34a;
+  /* ---- Form fields: .tuimap-input, .tuimap-select (use them in your own panels too) and the map's search box */
+  --tuimap-field-bg: var(--tuimap-map-surface);
+  --tuimap-field-border: var(--tuimap-map-border);
+  --tuimap-field-radius: 8px;
+  --tuimap-field-height: 36px;
+  --tuimap-field-focus: var(--tuimap-map-primary);
+  position: relative; overflow: hidden; background: var(--tuimap-map-bg);
   width: 100%; height: 100%; min-height: 200px;
-  font: 13px/1.4 system-ui, sans-serif; color: var(--tui-map-text); cursor: grab; outline-offset: -2px;
+  font: 13px/1.4 system-ui, sans-serif; color: var(--tuimap-map-text); cursor: grab; outline-offset: -2px;
 }
-.tui-map.tui-dragging { cursor: grabbing; }
-.tui-map:focus { outline: none; }
-.tui-map:focus-visible { outline: 2px solid color-mix(in srgb, var(--tui-map-primary) 70%, transparent); outline-offset: -2px; }
-.tui-map:focus:not(:focus-visible) { outline: none; }
-.tui-map[data-theme="dark"] {
-  --tui-map-surface: #1f2937; --tui-map-text: #f3f4f6; --tui-map-border: rgba(255, 255, 255, 0.25); --tui-map-bg: #1b1b1b;
+.tuimap-map.tuimap-dragging { cursor: grabbing; }
+.tuimap-map:focus { outline: none; }
+.tuimap-map:focus-visible { outline: 2px solid color-mix(in srgb, var(--tuimap-map-primary) 70%, transparent); outline-offset: -2px; }
+.tuimap-map:focus:not(:focus-visible) { outline: none; }
+.tuimap-map[data-theme="dark"] {
+  --tuimap-map-surface: #1f2937; --tuimap-map-text: #f3f4f6; --tuimap-map-border: rgba(255, 255, 255, 0.25); --tuimap-map-bg: #1b1b1b;
 }
-.tui-map[data-theme="dark"] .tui-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9); }
-.tui-tile { max-width: none; pointer-events: none; opacity: 0; transition: opacity 0.25s ease-out; }
-.tui-tile-loaded { opacity: 1; }
+.tuimap-map[data-theme="dark"] .tuimap-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9); }
+.tuimap-tile { max-width: none; pointer-events: none; opacity: 0; transition: opacity 0.25s ease-out; }
+.tuimap-tile-loaded { opacity: 1; }
 
-.tui-marker { position: absolute; left: 0; top: 0; width: 0; height: 0; cursor: pointer; }
-.tui-marker .tui-pin { animation: tui-drop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); transition: transform 0.15s, box-shadow 0.15s; }
-.tui-marker:hover .tui-pin { transform: rotate(-45deg) scale(1.15); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
-@keyframes tui-drop { from { transform: translateY(-18px) rotate(-45deg) scale(0.6); opacity: 0; } to { transform: rotate(-45deg); opacity: 1; } }
-.tui-marker:focus-visible { outline: none; }
-.tui-marker:focus-visible .tui-pin { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--tui-map-primary); }
-.tui-pin {
+.tuimap-marker { position: absolute; left: 0; top: 0; width: 0; height: 0; cursor: pointer; }
+.tuimap-marker .tuimap-pin { animation: tuimap-drop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); transition: transform 0.15s, box-shadow 0.15s; }
+.tuimap-marker:hover .tuimap-pin { transform: rotate(-45deg) scale(1.15); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
+@keyframes tuimap-drop { from { transform: translateY(-18px) rotate(-45deg) scale(0.6); opacity: 0; } to { transform: rotate(-45deg); opacity: 1; } }
+.tuimap-marker:focus-visible { outline: none; }
+.tuimap-marker:focus-visible .tuimap-pin { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--tuimap-map-primary); }
+.tuimap-pin {
   position: absolute; left: -12px; top: -30px; width: 24px; height: 24px;
-  background: var(--tui-pin-color); border: 2px solid #fff; box-sizing: border-box;
-  border-radius: 50% 50% 50% 0; transform: rotate(-45deg); transform-origin: 50% 50%; box-shadow: var(--tui-map-shadow);
+  background: var(--tuimap-pin-color); border: 2px solid #fff; box-sizing: border-box;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg); transform-origin: 50% 50%; box-shadow: var(--tuimap-map-shadow);
 }
-.tui-pin::after { content: ""; position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.tuimap-pin::after { content: ""; position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
 
-.tui-feature:hover .tui-path { stroke-opacity: 1; fill-opacity: var(--tui-shape-fill-opacity-hover); }
-.tui-path { transition: fill-opacity 0.15s; stroke: var(--tui-shape-stroke); stroke-width: var(--tui-shape-stroke-width); stroke-opacity: var(--tui-shape-stroke-opacity); fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.tui-path-fill { fill: var(--tui-shape-fill); fill-opacity: var(--tui-shape-fill-opacity); }
+.tuimap-feature:hover .tuimap-path { stroke-opacity: 1; fill-opacity: var(--tuimap-shape-fill-opacity-hover); }
+.tuimap-path { transition: fill-opacity 0.15s; stroke: var(--tuimap-shape-stroke); stroke-width: var(--tuimap-shape-stroke-width); stroke-opacity: var(--tuimap-shape-stroke-opacity); fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.tuimap-path-fill { fill: var(--tuimap-shape-fill); fill-opacity: var(--tuimap-shape-fill-opacity); }
 
-.tui-popup { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.tui-popup-box {
+.tuimap-popup { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tuimap-popup-box {
   position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); margin-top: -4px;
-  background: var(--tui-popup-bg, var(--tui-map-surface)); color: var(--tui-popup-color, var(--tui-map-text)); border-radius: var(--tui-popup-radius, 10px);
-  border: var(--tui-popup-border, 0); box-shadow: var(--tui-popup-shadow, 0 6px 24px rgba(0, 0, 0, 0.25)); padding: var(--tui-popup-padding, 10px 30px 10px 14px);
-  min-width: 60px; max-width: var(--tui-popup-max-width, 280px); width: max-content; cursor: auto;
-  transform-origin: 50% 100%; animation: tui-pop 0.18s ease-out;
+  background: var(--tuimap-popup-bg, var(--tuimap-map-surface)); color: var(--tuimap-popup-color, var(--tuimap-map-text)); border-radius: var(--tuimap-popup-radius, 10px);
+  border: var(--tuimap-popup-border, 0); box-shadow: var(--tuimap-popup-shadow, 0 6px 24px rgba(0, 0, 0, 0.25)); padding: var(--tuimap-popup-padding, 10px 30px 10px 14px);
+  min-width: 60px; max-width: var(--tuimap-popup-max-width, 280px); width: max-content; cursor: auto;
+  transform-origin: 50% 100%; animation: tuimap-pop 0.18s ease-out;
 }
-.tui-popup-box::after {
+.tuimap-popup-box::after {
   content: ""; pointer-events: none; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px;
   background: inherit; transform: translateX(-50%) rotate(45deg); box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.12);
 }
-@keyframes tui-pop { from { opacity: 0; transform: translate(-50%, -100%) scale(0.85); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
-.tui-popup-close { position: absolute; right: 4px; top: 2px; border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 5px; }
+@keyframes tuimap-pop { from { opacity: 0; transform: translate(-50%, -100%) scale(0.85); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+.tuimap-popup-close { position: absolute; right: 4px; top: 2px; border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 5px; }
 
-.tui-controls { position: absolute; left: var(--tui-inset-left, 12px); top: 12px; z-index: 20; display: flex; flex-direction: column; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); overflow: hidden; backdrop-filter: blur(6px); }
-.tui-control-button { width: 30px; height: 30px; border: 0; background: var(--tui-map-surface); color: var(--tui-map-text); font-size: 18px; cursor: pointer; }
-.tui-control-button + .tui-control-button { border-top: 1px solid var(--tui-map-border); }
-.tui-control-button:hover:not(:disabled) { filter: brightness(0.94); }
-.tui-control-button:disabled { opacity: 0.4; cursor: default; }
+.tuimap-controls { position: absolute; left: var(--tuimap-inset-left, 12px); top: 12px; z-index: 20; display: flex; flex-direction: column; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); overflow: hidden; backdrop-filter: blur(6px); }
+.tuimap-control-button { width: 30px; height: 30px; border: 0; background: var(--tuimap-map-surface); color: var(--tuimap-map-text); font-size: 18px; cursor: pointer; }
+.tuimap-control-button + .tuimap-control-button { border-top: 1px solid var(--tuimap-map-border); }
+.tuimap-control-button:hover:not(:disabled) { filter: brightness(0.94); }
+.tuimap-control-button:disabled { opacity: 0.4; cursor: default; }
 
-.tui-attribution { position: absolute; right: 0; bottom: 0; z-index: 20; background: rgba(255, 255, 255, 0.8); color: #333; padding: 1px 6px; font-size: 11px; }
-.tui-attribution a { color: #0b5bd3; text-decoration: none; }
+.tuimap-attribution { position: absolute; right: 0; bottom: 0; z-index: 20; background: rgba(255, 255, 255, 0.8); color: #333; padding: 1px 6px; font-size: 11px; }
+.tuimap-attribution a { color: #0b5bd3; text-decoration: none; }
 
-@media (prefers-reduced-motion: reduce) { .tui-map * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tuimap-map * { transition: none !important; animation: none !important; } }
 
 /* ---------- tracking */
-.tui-vehicle { --c: var(--tui-vehicle-moving); position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
-.tui-vehicle--idle { --c: var(--tui-vehicle-idle); }
-.tui-vehicle--offline { --c: var(--tui-vehicle-offline); }
-.tui-vehicle-arrow { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; display: block; transition: filter 0.2s; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
-.tui-vehicle-arrow svg { display: block; }
-.tui-vehicle-arrow path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
-.tui-vehicle-pulse { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; background: var(--c); opacity: 0; pointer-events: none; }
-.tui-vehicle--moving .tui-vehicle-pulse { animation: tui-pulse 2s ease-out infinite; }
-.tui-vehicle--selected .tui-vehicle-pulse { opacity: 0.25; animation: none; }
-.tui-vehicle:focus-visible { outline: none; }
-.tui-vehicle:focus-visible .tui-vehicle-arrow { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 4px var(--tui-map-primary)); }
-.tui-vehicle-label { position: absolute; left: 14px; top: 8px; white-space: nowrap; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--tui-map-surface); color: var(--tui-map-text); box-shadow: var(--tui-map-shadow); }
-.tui-vehicle-label[hidden] { display: none; }
-@keyframes tui-pulse { 0% { transform: scale(0.4); opacity: 0.45; } 100% { transform: scale(1.4); opacity: 0; } }
-.tui-trail { stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; stroke: var(--tui-vehicle-moving); }
-.tui-trail--idle { stroke: var(--tui-vehicle-idle); }
-.tui-trail--offline { stroke: var(--tui-vehicle-offline); stroke-dasharray: 2 6; }
-.tui-geofence { fill: var(--tui-geofence-fill); stroke: var(--tui-geofence-stroke); stroke-width: 2; stroke-dasharray: 6 5; transition: fill 0.2s; }
-.tui-geofence--occupied { fill: color-mix(in srgb, var(--tui-geofence-occupied) 18%, transparent); stroke: var(--tui-geofence-occupied); }
-.tui-track-card {
+.tuimap-vehicle { --c: var(--tuimap-vehicle-moving); position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.tuimap-vehicle--idle { --c: var(--tuimap-vehicle-idle); }
+.tuimap-vehicle--offline { --c: var(--tuimap-vehicle-offline); }
+.tuimap-vehicle-arrow { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; display: block; transition: filter 0.2s; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.tuimap-vehicle-arrow svg { display: block; }
+.tuimap-vehicle-arrow path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.tuimap-vehicle-pulse { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; background: var(--c); opacity: 0; pointer-events: none; }
+.tuimap-vehicle--moving .tuimap-vehicle-pulse { animation: tuimap-pulse 2s ease-out infinite; }
+.tuimap-vehicle--selected .tuimap-vehicle-pulse { opacity: 0.25; animation: none; }
+.tuimap-vehicle:focus-visible { outline: none; }
+.tuimap-vehicle:focus-visible .tuimap-vehicle-arrow { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 4px var(--tuimap-map-primary)); }
+.tuimap-vehicle-label { position: absolute; left: 14px; top: 8px; white-space: nowrap; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--tuimap-map-surface); color: var(--tuimap-map-text); box-shadow: var(--tuimap-map-shadow); }
+.tuimap-vehicle-label[hidden] { display: none; }
+@keyframes tuimap-pulse { 0% { transform: scale(0.4); opacity: 0.45; } 100% { transform: scale(1.4); opacity: 0; } }
+.tuimap-trail { stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; stroke: var(--tuimap-vehicle-moving); }
+.tuimap-trail--idle { stroke: var(--tuimap-vehicle-idle); }
+.tuimap-trail--offline { stroke: var(--tuimap-vehicle-offline); stroke-dasharray: 2 6; }
+.tuimap-geofence { fill: var(--tuimap-geofence-fill); stroke: var(--tuimap-geofence-stroke); stroke-width: 2; stroke-dasharray: 6 5; transition: fill 0.2s; }
+.tuimap-geofence--occupied { fill: color-mix(in srgb, var(--tuimap-geofence-occupied) 18%, transparent); stroke: var(--tuimap-geofence-occupied); }
+.tuimap-track-card {
   position: absolute; left: 0; top: 0; min-width: 170px; padding: 10px 12px; border-radius: 12px;
-  background: var(--tui-map-surface); color: var(--tui-map-text); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); font-size: 12px;
-  animation: tui-fade-in 0.18s ease-out; transform-origin: 0 100%;
+  background: var(--tuimap-map-surface); color: var(--tuimap-map-text); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); font-size: 12px;
+  animation: tuimap-fade-in 0.18s ease-out; transform-origin: 0 100%;
 }
-.tui-track-card[hidden] { display: none; }
-.tui-track-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; }
-.tui-track-card-close { border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
-.tui-track-card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 8px; }
-.tui-track-card dt { opacity: 0.6; } .tui-track-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.tui-track-card-follow { width: 100%; padding: 5px; border: 0; border-radius: 8px; background: var(--tui-map-primary); color: #fff; cursor: pointer; font-weight: 600; }
+.tuimap-track-card[hidden] { display: none; }
+.tuimap-track-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; }
+.tuimap-track-card-close { border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.tuimap-track-card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 8px; }
+.tuimap-track-card dt { opacity: 0.6; } .tuimap-track-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.tuimap-track-card-follow { width: 100%; padding: 5px; border: 0; border-radius: 8px; background: var(--tuimap-map-primary); color: #fff; cursor: pointer; font-weight: 600; }
 
 /* ---------- drawing and editing */
-.tui-drawing { cursor: crosshair; }
-.tui-draw-draft { fill: none; stroke: var(--tui-draw-accent); stroke-width: 3; stroke-dasharray: 7 5; stroke-linecap: round; stroke-linejoin: round; }
-.tui-draw-draft--fill { fill: var(--tui-draw-draft-fill); }
-.tui-draw-vertex { fill: var(--tui-draw-handle-fill); stroke: var(--tui-draw-accent); stroke-width: 2.5; }
-.tui-draw-vertex--first { fill: var(--tui-draw-accent); stroke: var(--tui-draw-handle-fill); animation: tui-breathe 1.2s ease-in-out infinite; }
-@keyframes tui-breathe { 50% { r: 10; } }
-.tui-draw-snap { fill: none; stroke: var(--tui-draw-snap); stroke-width: 2.5; }
-.tui-draw-outline-halo { fill: none; stroke: #fff; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
-.tui-draw-outline { fill: none; stroke: var(--tui-draw-accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.tui-draw-invalid .tui-draw-outline { stroke: var(--tui-draw-invalid); stroke-dasharray: 6 4; }
-.tui-draw-body { fill: transparent; stroke: transparent; stroke-width: 12; pointer-events: all; cursor: move; }
-.tui-draw-handle { r: var(--tui-draw-handle-radius); fill: var(--tui-draw-handle-fill); stroke: var(--tui-draw-accent); stroke-width: 2.5; pointer-events: all; cursor: grab; transition: r 0.12s; }
-.tui-draw-handle:hover { r: calc(var(--tui-draw-handle-radius) + 2px); }
-.tui-draw-handle--corner { rx: 2; }
-.tui-draw-handle--radius { fill: var(--tui-draw-accent); stroke: var(--tui-draw-handle-fill); cursor: ew-resize; }
-.tui-draw-mid { fill: var(--tui-draw-handle-fill); stroke: var(--tui-draw-accent); stroke-width: 1.5; opacity: 0.55; pointer-events: all; cursor: copy; transition: opacity 0.12s, r 0.12s; }
-.tui-draw-mid:hover { opacity: 1; r: 6.5; }
-.tui-draw-tip { position: absolute; left: 0; top: 0; padding: 3px 8px; border-radius: 6px; background: rgba(17, 24, 39, 0.92); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
-.tui-draw-tip[hidden] { display: none; }
+.tuimap-drawing { cursor: crosshair; }
+.tuimap-draw-draft { fill: none; stroke: var(--tuimap-draw-accent); stroke-width: 3; stroke-dasharray: 7 5; stroke-linecap: round; stroke-linejoin: round; }
+.tuimap-draw-draft--fill { fill: var(--tuimap-draw-draft-fill); }
+.tuimap-draw-vertex { fill: var(--tuimap-draw-handle-fill); stroke: var(--tuimap-draw-accent); stroke-width: 2.5; }
+.tuimap-draw-vertex--first { fill: var(--tuimap-draw-accent); stroke: var(--tuimap-draw-handle-fill); animation: tuimap-breathe 1.2s ease-in-out infinite; }
+@keyframes tuimap-breathe { 50% { r: 10; } }
+.tuimap-draw-snap { fill: none; stroke: var(--tuimap-draw-snap); stroke-width: 2.5; }
+.tuimap-draw-outline-halo { fill: none; stroke: #fff; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
+.tuimap-draw-outline { fill: none; stroke: var(--tuimap-draw-accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.tuimap-draw-invalid .tuimap-draw-outline { stroke: var(--tuimap-draw-invalid); stroke-dasharray: 6 4; }
+.tuimap-draw-body { fill: transparent; stroke: transparent; stroke-width: 12; pointer-events: all; cursor: move; }
+.tuimap-draw-handle { r: var(--tuimap-draw-handle-radius); fill: var(--tuimap-draw-handle-fill); stroke: var(--tuimap-draw-accent); stroke-width: 2.5; pointer-events: all; cursor: grab; transition: r 0.12s; }
+.tuimap-draw-handle:hover { r: calc(var(--tuimap-draw-handle-radius) + 2px); }
+.tuimap-draw-handle--corner { rx: 2; }
+.tuimap-draw-handle--radius { fill: var(--tuimap-draw-accent); stroke: var(--tuimap-draw-handle-fill); cursor: ew-resize; }
+.tuimap-draw-mid { fill: var(--tuimap-draw-handle-fill); stroke: var(--tuimap-draw-accent); stroke-width: 1.5; opacity: 0.55; pointer-events: all; cursor: copy; transition: opacity 0.12s, r 0.12s; }
+.tuimap-draw-mid:hover { opacity: 1; r: 6.5; }
+.tuimap-draw-tip { position: absolute; left: 0; top: 0; padding: 3px 8px; border-radius: 6px; background: rgba(17, 24, 39, 0.92); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.tuimap-draw-tip[hidden] { display: none; }
 
-.tui-draw-toolbar { position: absolute; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-.tui-draw-toolbar--top-center { left: calc(var(--tui-toolbar-inset-left, 0px) + (100% - var(--tui-toolbar-inset-left, 0px) - var(--tui-toolbar-inset-right, 0px)) / 2); top: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--tui-toolbar-inset-left, 0px) - var(--tui-toolbar-inset-right, 0px) - 16px); }
-.tui-draw-toolbar--top-center .tui-draw-bar { flex-wrap: wrap; justify-content: center; max-width: 100%; box-sizing: border-box; }
-.tui-draw-toolbar--top-center .tui-draw-hint { max-width: 100%; box-sizing: border-box; }
-.tui-draw-toolbar--top-right { right: 12px; top: 12px; align-items: flex-end; }
-.tui-draw-toolbar--bottom-center { left: 50%; bottom: 34px; transform: translateX(-50%); flex-direction: column-reverse; }
-.tui-draw-bar { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: var(--tui-map-surface); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); backdrop-filter: blur(8px); }
-.tui-tool { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--tui-map-text); cursor: pointer; transition: background 0.12s, transform 0.12s, color 0.12s; }
-.tui-tool:hover:not(:disabled) { background: color-mix(in srgb, var(--tui-map-primary) 14%, transparent); }
-.tui-tool:active:not(:disabled) { transform: scale(0.92); }
-.tui-tool:disabled { opacity: 0.35; cursor: default; }
-.tui-tool:focus-visible { outline: 2px solid var(--tui-map-primary); outline-offset: 1px; }
-.tui-tool--active { background: var(--tui-map-primary) !important; color: #fff; }
-.tui-tool-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--tui-map-border); }
-.tui-draw-hint { pointer-events: none; max-width: min(480px, 90vw); padding: 5px 12px; border-radius: 999px; background: rgba(17, 24, 39, 0.82); color: #fff; font-size: 12px; text-align: center; transition: background 0.2s; }
-.tui-draw-hint[hidden] { display: none; }
-.tui-draw-hint--error { background: #b91c1c; }
+.tuimap-draw-toolbar { position: absolute; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.tuimap-draw-toolbar--top-center { left: calc(var(--tuimap-toolbar-inset-left, 0px) + (100% - var(--tuimap-toolbar-inset-left, 0px) - var(--tuimap-toolbar-inset-right, 0px)) / 2); top: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--tuimap-toolbar-inset-left, 0px) - var(--tuimap-toolbar-inset-right, 0px) - 16px); }
+.tuimap-draw-toolbar--top-center .tuimap-draw-bar { flex-wrap: wrap; justify-content: center; max-width: 100%; box-sizing: border-box; }
+.tuimap-draw-toolbar--top-center .tuimap-draw-hint { max-width: 100%; box-sizing: border-box; }
+.tuimap-draw-toolbar--top-right { right: 12px; top: 12px; align-items: flex-end; }
+.tuimap-draw-toolbar--bottom-center { left: 50%; bottom: 34px; transform: translateX(-50%); flex-direction: column-reverse; }
+.tuimap-draw-toolbar--top-left { left: calc(var(--tuimap-toolbar-inset-left, 0px) + 12px); top: 12px; align-items: flex-start; }
+.tuimap-draw-toolbar--bottom-left { left: calc(var(--tuimap-toolbar-inset-left, 0px) + 12px); bottom: 34px; align-items: flex-start; flex-direction: column-reverse; }
+.tuimap-draw-toolbar--bottom-right { right: calc(var(--tuimap-toolbar-inset-right, 0px) + 12px); bottom: 34px; align-items: flex-end; flex-direction: column-reverse; }
+/* Left and right: the bar stands up, centered on the edge. The hint opens beside it, on the map side. */
+.tuimap-draw-toolbar--left, .tuimap-draw-toolbar--right { top: 50%; transform: translateY(-50%); flex-direction: row; align-items: center; gap: var(--tuimap-toolbar-gap, 6px); }
+.tuimap-draw-toolbar--left { left: calc(var(--tuimap-toolbar-inset-left, 0px) + 12px); }
+.tuimap-draw-toolbar--right { right: calc(var(--tuimap-toolbar-inset-right, 0px) + 12px); flex-direction: row-reverse; }
+.tuimap-draw-toolbar--left .tuimap-draw-bar, .tuimap-draw-toolbar--right .tuimap-draw-bar { flex-direction: column; }
+.tuimap-draw-toolbar--left .tuimap-tool-sep, .tuimap-draw-toolbar--right .tuimap-tool-sep { width: 22px; height: 1px; margin: 4px 0; }
+.tuimap-draw-toolbar--left .tuimap-draw-hint, .tuimap-draw-toolbar--right .tuimap-draw-hint { position: absolute; top: 50%; width: max-content; max-width: min(320px, 55vw); border-radius: 14px; text-align: left; transform: translateY(-50%); }
+.tuimap-draw-toolbar--left .tuimap-draw-hint { left: 100%; margin-left: 8px; }
+.tuimap-draw-toolbar--right .tuimap-draw-hint { right: 100%; margin-right: 8px; }
+/* In your own element: part of the page, not floating on the map */
+.tuimap-draw-toolbar--mounted { position: relative; inset: auto; transform: none; z-index: auto; width: max-content; max-width: 100%; pointer-events: auto; }
+.tuimap-draw-toolbar--mounted.tuimap-draw-toolbar--left, .tuimap-draw-toolbar--mounted.tuimap-draw-toolbar--right { top: auto; }
+/* Hints: only while the pointer or keyboard focus is on the bar (or something needs attention). hints: "always" keeps them visible. */
+.tuimap-draw-toolbar--hints-hover .tuimap-draw-hint { opacity: 0; visibility: hidden; transform-origin: center; transition: opacity 0.15s, visibility 0.15s; }
+.tuimap-draw-toolbar--hints-hover.tuimap-draw-toolbar--hint-open .tuimap-draw-hint { opacity: 1; visibility: visible; }
+.tuimap-draw-toolbar--hints-hover.tuimap-draw-toolbar--left .tuimap-draw-hint, .tuimap-draw-toolbar--hints-hover.tuimap-draw-toolbar--right .tuimap-draw-hint { transform: translateY(-50%); }
+@media (prefers-reduced-motion: reduce) { .tuimap-draw-toolbar--hints-hover .tuimap-draw-hint { transition: none; } }
+.tuimap-draw-bar { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--tuimap-toolbar-radius, 14px); background: var(--tuimap-toolbar-bg, var(--tuimap-map-surface, #fff)); color: var(--tuimap-toolbar-color, var(--tuimap-map-text, #1f2937)); box-shadow: var(--tuimap-toolbar-shadow, 0 4px 18px rgba(0, 0, 0, 0.28)); backdrop-filter: blur(8px); }
+.tuimap-tool { display: grid; place-items: center; width: var(--tuimap-tool-size, 36px); height: var(--tuimap-tool-size, 36px); border: 0; border-radius: var(--tuimap-tool-radius, 10px); background: transparent; color: var(--tuimap-toolbar-color, var(--tuimap-map-text, #1f2937)); cursor: pointer; transition: background 0.12s, transform 0.12s, color 0.12s; }
+.tuimap-tool:hover:not(:disabled) { background: color-mix(in srgb, var(--tuimap-tool-active-bg, var(--tuimap-map-primary, #2563eb)) 14%, transparent); }
+.tuimap-tool:active:not(:disabled) { transform: scale(0.92); }
+.tuimap-tool:disabled, .tuimap-draw-bar [aria-disabled="true"] { opacity: 0.35; cursor: default; }
+.tuimap-tool:focus-visible { outline: 2px solid var(--tuimap-map-primary); outline-offset: 1px; }
+.tuimap-tool--active { background: var(--tuimap-tool-active-bg, var(--tuimap-map-primary, #2563eb)) !important; color: var(--tuimap-tool-active-color, #fff); }
+.tuimap-tool-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--tuimap-map-border, rgba(0, 0, 0, 0.2)); }
+.tuimap-draw-hint { pointer-events: none; max-width: min(480px, 90vw); padding: 5px 12px; border-radius: 999px; background: var(--tuimap-hint-bg, rgba(17, 24, 39, 0.82)); color: var(--tuimap-hint-color, #fff); font-size: 12px; text-align: center; transition: background 0.2s; }
+.tuimap-draw-hint[hidden] { display: none; }
+.tuimap-draw-hint--error { background: #b91c1c; }
 
-.tui-scale { position: absolute; left: var(--tui-inset-left, 12px); bottom: 12px; z-index: 20; min-width: 28px; padding: 1px 6px 0; box-sizing: content-box; border: 2px solid var(--tui-map-text); border-top: 0; background: color-mix(in srgb, var(--tui-map-surface) 70%, transparent); color: var(--tui-map-text); font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--tui-map-surface); }
+.tuimap-scale { position: absolute; left: var(--tuimap-inset-left, 12px); bottom: 12px; z-index: 20; min-width: 28px; padding: 1px 6px 0; box-sizing: content-box; border: 2px solid var(--tuimap-map-text); border-top: 0; background: color-mix(in srgb, var(--tuimap-map-surface) 70%, transparent); color: var(--tuimap-map-text); font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--tuimap-map-surface); }
 
 /* While a drawing tool is active, markers, vehicles and shapes under the pointer must not steal the click */
-.tui-drawing .tui-marker, .tui-drawing .tui-vehicle { pointer-events: none !important; }
-.tui-drawing .tui-feature { pointer-events: none !important; cursor: inherit !important; }
+.tuimap-drawing .tuimap-marker, .tuimap-drawing .tuimap-vehicle { pointer-events: none !important; }
+.tuimap-drawing .tuimap-feature { pointer-events: none !important; cursor: inherit !important; }
 
 /* ---------- multi-select, holes, warnings, context actions */
-.tui-draw-outline--multi { stroke: var(--tui-draw-accent); stroke-width: 2.5; stroke-dasharray: 2 5; fill: color-mix(in srgb, var(--tui-draw-accent) 10%, transparent); pointer-events: none; }
-.tui-draw-outline--primary { stroke-dasharray: none; stroke-width: 3; }
-.tui-draw-warning .tui-draw-outline { stroke: var(--tui-draw-warning, #d97706); stroke-dasharray: 8 4; }
-.tui-draw-context { margin-top: 0; }
-.tui-draw-context[hidden] { display: none; }
-.tui-tool--text { width: auto; padding: 0 10px; gap: 6px; font: 600 12px/1 system-ui, sans-serif; display: inline-flex; align-items: center; white-space: nowrap; }
-.tui-draw-toolbar { gap: 6px; }
+.tuimap-draw-outline--multi { stroke: var(--tuimap-draw-accent); stroke-width: 2.5; stroke-dasharray: 2 5; fill: color-mix(in srgb, var(--tuimap-draw-accent) 10%, transparent); pointer-events: none; }
+.tuimap-draw-outline--primary { stroke-dasharray: none; stroke-width: 3; }
+.tuimap-draw-warning .tuimap-draw-outline { stroke: var(--tuimap-draw-warning, #d97706); stroke-dasharray: 8 4; }
+.tuimap-draw-context { margin-top: 0; }
+.tuimap-draw-context[hidden] { display: none; }
+.tuimap-tool--text { width: auto; padding: 0 10px; gap: 6px; font: 600 12px/1 system-ui, sans-serif; display: inline-flex; align-items: center; white-space: nowrap; }
+.tuimap-draw-toolbar { gap: 6px; }
 
 /* ---------- marker icons, labels, tooltips, gesture hint */
-.tui-icon-img { position: absolute; left: 0; top: 0; max-width: none; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
-.tui-icon-badge { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: 50%; background: var(--tui-pin-color); color: #fff; border: 2px solid #fff; box-sizing: border-box; box-shadow: var(--tui-map-shadow); font-weight: 700; line-height: 1; }
-.tui-pin--labelled::after { display: none; }
-.tui-pin-label { position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(45deg); color: #fff; font: 700 11px/1 system-ui, sans-serif; letter-spacing: -0.02em; }
-.tui-marker--bounce .tui-pin, .tui-marker--bounce .tui-icon-img, .tui-marker--bounce .tui-icon-badge { animation: tui-bounce 0.9s ease-in-out infinite; }
-@keyframes tui-bounce { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
-.tui-marker--draggable { cursor: grab; } .tui-marker--dragging { cursor: grabbing; z-index: 9; } .tui-marker--dragging .tui-pin { transform: rotate(-45deg) scale(1.2); box-shadow: 0 8px 14px rgba(0, 0, 0, 0.35); }
-.tui-tooltip { position: absolute; left: 0; top: 0; z-index: 25; max-width: var(--tui-tooltip-max-width, 260px); padding: var(--tui-tooltip-padding, 4px 9px); border-radius: var(--tui-tooltip-radius, 7px); background: var(--tui-tooltip-bg, rgba(17, 24, 39, 0.94)); color: var(--tui-tooltip-color, #fff); font-size: var(--tui-tooltip-size, 12px); line-height: 1.35; pointer-events: none; white-space: pre-line; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
-.tui-tooltip[hidden] { display: none; }
-.tui-gesture-hint { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(15, 23, 42, 0.55); color: #fff; font: 600 15px/1.3 system-ui, sans-serif; text-align: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
-.tui-gesture-hint--on { opacity: 1; }
+.tuimap-icon-img { position: absolute; left: 0; top: 0; max-width: none; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+.tuimap-icon-badge { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: 50%; background: var(--tuimap-pin-color); color: #fff; border: 2px solid #fff; box-sizing: border-box; box-shadow: var(--tuimap-map-shadow); font-weight: 700; line-height: 1; }
+.tuimap-pin--labelled::after { display: none; }
+.tuimap-pin-label { position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(45deg); color: #fff; font: 700 11px/1 system-ui, sans-serif; letter-spacing: -0.02em; }
+.tuimap-marker--bounce .tuimap-pin, .tuimap-marker--bounce .tuimap-icon-img, .tuimap-marker--bounce .tuimap-icon-badge { animation: tuimap-bounce 0.9s ease-in-out infinite; }
+@keyframes tuimap-bounce { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+.tuimap-marker--draggable { cursor: grab; } .tuimap-marker--dragging { cursor: grabbing; z-index: 9; } .tuimap-marker--dragging .tuimap-pin { transform: rotate(-45deg) scale(1.2); box-shadow: 0 8px 14px rgba(0, 0, 0, 0.35); }
+.tuimap-tooltip { position: absolute; left: 0; top: 0; z-index: 25; max-width: var(--tuimap-tooltip-max-width, 260px); padding: var(--tuimap-tooltip-padding, 4px 9px); border-radius: var(--tuimap-tooltip-radius, 7px); background: var(--tuimap-tooltip-bg, rgba(17, 24, 39, 0.94)); color: var(--tuimap-tooltip-color, #fff); font-size: var(--tuimap-tooltip-size, 12px); line-height: 1.35; pointer-events: none; white-space: pre-line; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
+.tuimap-tooltip[hidden] { display: none; }
+.tuimap-gesture-hint { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(15, 23, 42, 0.55); color: #fff; font: 600 15px/1.3 system-ui, sans-serif; text-align: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.tuimap-gesture-hint--on { opacity: 1; }
 
 /* ---------- control stacks, search, basemap switcher, context menu */
-.tui-ctrl-stack { position: absolute; display: flex; gap: 8px; pointer-events: none; z-index: 21; }
-.tui-ctrl-stack > * { pointer-events: auto; }
-.tui-ctrl-stack--top-left { left: calc(var(--tui-inset-left, 12px) + 42px); top: 12px; align-items: flex-start; flex-direction: column; }
-.tui-ctrl-stack--top-right { right: var(--tui-inset-right, 12px); top: var(--tui-inset-top-right, 12px); align-items: flex-end; flex-direction: column; }
-.tui-ctrl-stack--top-center { left: 50%; top: 12px; transform: translateX(-50%); align-items: center; flex-direction: column; }
-.tui-ctrl-stack--bottom-left { left: var(--tui-inset-left, 12px); bottom: 34px; align-items: flex-start; flex-direction: column-reverse; }
-.tui-ctrl-stack--bottom-right { right: var(--tui-inset-right, 12px); bottom: 34px; align-items: flex-end; flex-direction: column-reverse; }
-.tui-ctrl-stack--bottom-center { left: 50%; bottom: 34px; transform: translateX(-50%); align-items: center; flex-direction: column-reverse; }
-.tui-ctrl-button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--tui-map-surface); color: var(--tui-map-text); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); cursor: pointer; transition: background 0.12s, transform 0.1s; }
-.tui-ctrl-button:hover { filter: brightness(0.95); } .tui-ctrl-button:active { transform: scale(0.94); }
-.tui-ctrl-button:focus-visible { outline: 2px solid var(--tui-map-primary); outline-offset: 2px; }
-.tui-ctrl-button[aria-pressed="true"], .tui-ctrl-button[data-state="active"] { background: var(--tui-map-primary); color: #fff; }
-.tui-ctrl-button[data-state="locating"] svg { animation: tui-spin 1s linear infinite; } @keyframes tui-spin { to { transform: rotate(360deg); } }
-.tui-locate-accuracy .tui-path { fill: #2563eb; fill-opacity: 0.12; stroke: #2563eb; stroke-width: 1px; stroke-opacity: 0.4; }
-.tui-basemap { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.tui-basemap-panel { display: flex; flex-direction: column; min-width: 160px; padding: 6px; border-radius: 12px; background: var(--tui-map-surface); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); }
-.tui-basemap-panel[hidden] { display: none; }
-.tui-basemap-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--tui-map-text); font: 500 13px system-ui, sans-serif; text-align: left; cursor: pointer; }
-.tui-basemap-item:hover { background: color-mix(in srgb, var(--tui-map-primary) 10%, transparent); }
-.tui-basemap-item img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
-.tui-basemap-item--on { background: color-mix(in srgb, var(--tui-map-primary) 16%, transparent); font-weight: 700; }
-.tui-search { position: relative; width: min(340px, calc(100vw - 100px)); }
-.tui-search-form { display: flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 12px; background: var(--tui-map-surface); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28); }
-.tui-map .tui-search-input { flex: 1; min-width: 0; width: auto; height: 40px; margin: 0; padding: 0 6px; border: 0; border-radius: 0; box-shadow: none; appearance: none; -webkit-appearance: none; background: transparent; color: var(--tui-map-text); font: 14px system-ui, sans-serif; outline: none; }
-.tui-search-form:focus-within { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28), 0 0 0 2px var(--tui-field-focus); }
-.tui-search-input::-webkit-search-cancel-button { display: none; }
-.tui-search-go, .tui-search-clear { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--tui-map-text); cursor: pointer; opacity: 0.75; }
-.tui-search-go:hover, .tui-search-clear:hover { opacity: 1; background: color-mix(in srgb, var(--tui-map-primary) 10%, transparent); }
-.tui-search-clear[hidden] { display: none; }
-.tui-search-results { list-style: none; margin: 6px 0 0; padding: 4px; border-radius: 12px; background: var(--tui-map-surface); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); max-height: 280px; overflow: auto; }
-.tui-search-results[hidden], .tui-search-status[hidden] { display: none; }
-.tui-search-results li { display: grid; gap: 1px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
-.tui-search-results li[aria-selected="true"] { background: color-mix(in srgb, var(--tui-map-primary) 14%, transparent); }
-.tui-search-results small { color: var(--tui-map-text); opacity: 0.65; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tui-search-status { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--tui-map-surface); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); font-size: 13px; }
-.tui-menu { position: absolute; left: 0; top: 0; min-width: 190px; padding: 5px; border-radius: 12px; background: var(--tui-map-surface); color: var(--tui-map-text); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.32); animation: tui-fade-in 0.12s ease-out; transform-origin: 0 0; }
+.tuimap-ctrl-stack { position: absolute; display: flex; gap: 8px; pointer-events: none; z-index: 21; }
+.tuimap-ctrl-stack > * { pointer-events: auto; }
+.tuimap-ctrl-stack--top-left { left: calc(var(--tuimap-inset-left, 12px) + 42px); top: 12px; align-items: flex-start; flex-direction: column; }
+.tuimap-ctrl-stack--top-right { right: var(--tuimap-inset-right, 12px); top: var(--tuimap-inset-top-right, 12px); align-items: flex-end; flex-direction: column; }
+.tuimap-ctrl-stack--top-center { left: 50%; top: 12px; transform: translateX(-50%); align-items: center; flex-direction: column; }
+.tuimap-ctrl-stack--bottom-left { left: var(--tuimap-inset-left, 12px); bottom: 34px; align-items: flex-start; flex-direction: column-reverse; }
+.tuimap-ctrl-stack--bottom-right { right: var(--tuimap-inset-right, 12px); bottom: 34px; align-items: flex-end; flex-direction: column-reverse; }
+.tuimap-ctrl-stack--bottom-center { left: 50%; bottom: 34px; transform: translateX(-50%); align-items: center; flex-direction: column-reverse; }
+.tuimap-ctrl-button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--tuimap-map-surface); color: var(--tuimap-map-text); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); cursor: pointer; transition: background 0.12s, transform 0.1s; }
+.tuimap-ctrl-button:hover { filter: brightness(0.95); } .tuimap-ctrl-button:active { transform: scale(0.94); }
+.tuimap-ctrl-button:focus-visible { outline: 2px solid var(--tuimap-map-primary); outline-offset: 2px; }
+.tuimap-ctrl-button[aria-pressed="true"], .tuimap-ctrl-button[data-state="active"] { background: var(--tuimap-map-primary); color: #fff; }
+.tuimap-ctrl-button[data-state="locating"] svg { animation: tuimap-spin 1s linear infinite; } @keyframes tuimap-spin { to { transform: rotate(360deg); } }
+.tuimap-locate-accuracy .tuimap-path { fill: #2563eb; fill-opacity: 0.12; stroke: #2563eb; stroke-width: 1px; stroke-opacity: 0.4; }
+.tuimap-basemap { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.tuimap-basemap-panel { display: flex; flex-direction: column; min-width: 160px; padding: 6px; border-radius: 12px; background: var(--tuimap-map-surface); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); }
+.tuimap-basemap-panel[hidden] { display: none; }
+.tuimap-basemap-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--tuimap-map-text); font: 500 13px system-ui, sans-serif; text-align: left; cursor: pointer; }
+.tuimap-basemap-item:hover { background: color-mix(in srgb, var(--tuimap-map-primary) 10%, transparent); }
+.tuimap-basemap-item img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+.tuimap-basemap-item--on { background: color-mix(in srgb, var(--tuimap-map-primary) 16%, transparent); font-weight: 700; }
+.tuimap-search { position: relative; width: min(340px, calc(100vw - 100px)); }
+.tuimap-search-form { display: flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 12px; background: var(--tuimap-map-surface); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28); }
+.tuimap-map .tuimap-search-input { flex: 1; min-width: 0; width: auto; height: 40px; margin: 0; padding: 0 6px; border: 0; border-radius: 0; box-shadow: none; appearance: none; -webkit-appearance: none; background: transparent; color: var(--tuimap-map-text); font: 14px system-ui, sans-serif; outline: none; }
+.tuimap-search-form:focus-within { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28), 0 0 0 2px var(--tuimap-field-focus); }
+/* Your own input (the `input` option): only the layout is ours, the look is yours */
+:where(.tuimap-map .tuimap-search-input-own) { flex: 1; min-width: 0; width: auto; margin: 0; box-sizing: border-box; }
+:where(.tuimap-india-picker) > select { width: 100%; box-sizing: border-box; }
+.tuimap-search-input::-webkit-search-cancel-button { display: none; }
+.tuimap-search-go, .tuimap-search-clear { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--tuimap-map-text); cursor: pointer; opacity: 0.75; }
+.tuimap-search-go:hover, .tuimap-search-clear:hover { opacity: 1; background: color-mix(in srgb, var(--tuimap-map-primary) 10%, transparent); }
+.tuimap-search-clear[hidden] { display: none; }
+.tuimap-search-results { list-style: none; margin: 6px 0 0; padding: 4px; border-radius: 12px; background: var(--tuimap-map-surface); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); max-height: 280px; overflow: auto; }
+.tuimap-search-results[hidden], .tuimap-search-status[hidden] { display: none; }
+.tuimap-search-results li { display: grid; gap: 1px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.tuimap-search-results li[aria-selected="true"] { background: color-mix(in srgb, var(--tuimap-map-primary) 14%, transparent); }
+.tuimap-search-results small { color: var(--tuimap-map-text); opacity: 0.65; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tuimap-search-status { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--tuimap-map-surface); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); font-size: 13px; }
+.tuimap-menu { position: absolute; left: 0; top: 0; min-width: 190px; padding: 5px; border-radius: 12px; background: var(--tuimap-map-surface); color: var(--tuimap-map-text); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.32); animation: tuimap-fade-in 0.12s ease-out; transform-origin: 0 0; }
 /* Fade and grow with the `scale` property, which leaves the inline `transform` (the position) alone */
-@keyframes tui-fade-in { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
-.tui-menu[hidden] { display: none; }
-.tui-menu-item { display: flex; justify-content: space-between; gap: 18px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: 13px system-ui, sans-serif; text-align: left; cursor: pointer; }
-.tui-menu-item small { opacity: 0.6; font-variant-numeric: tabular-nums; }
-.tui-menu-item:hover:not(:disabled), .tui-menu-item--on { background: color-mix(in srgb, var(--tui-map-primary) 14%, transparent); outline: none; }
-.tui-menu-item:disabled { opacity: 0.4; cursor: default; }
-.tui-menu-sep { height: 1px; margin: 4px 6px; background: var(--tui-map-border); }
-.tui-route .tui-path { stroke: var(--tui-route, #2563eb); stroke-opacity: 0.9; stroke-linecap: round; }
+@keyframes tuimap-fade-in { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
+.tuimap-menu[hidden] { display: none; }
+.tuimap-menu-item { display: flex; justify-content: space-between; gap: 18px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: 13px system-ui, sans-serif; text-align: left; cursor: pointer; }
+.tuimap-menu-item small { opacity: 0.6; font-variant-numeric: tabular-nums; }
+.tuimap-menu-item:hover:not(:disabled), .tuimap-menu-item--on { background: color-mix(in srgb, var(--tuimap-map-primary) 14%, transparent); outline: none; }
+.tuimap-menu-item:disabled { opacity: 0.4; cursor: default; }
+.tuimap-menu-sep { height: 1px; margin: 4px 6px; background: var(--tuimap-map-border); }
+.tuimap-route .tuimap-path { stroke: var(--tuimap-route, #2563eb); stroke-opacity: 0.9; stroke-linecap: round; }
 
 /* ---------- form fields. Native <select> popups are drawn by the browser; the closed field is styled here. */
-.tui-input, .tui-select {
-  box-sizing: border-box; height: var(--tui-field-height); padding: 0 12px; margin: 0; border: 1px solid var(--tui-field-border); border-radius: var(--tui-field-radius);
-  background-color: var(--tui-field-bg); color: var(--tui-map-text, inherit); font: 13px/1.2 system-ui, sans-serif; outline: none;
+.tuimap-input, .tuimap-select {
+  box-sizing: border-box; height: var(--tuimap-field-height); padding: 0 12px; margin: 0; border: 1px solid var(--tuimap-field-border); border-radius: var(--tuimap-field-radius);
+  background-color: var(--tuimap-field-bg); color: var(--tuimap-map-text, inherit); font: 13px/1.2 system-ui, sans-serif; outline: none;
   transition: border-color 0.15s, box-shadow 0.15s; appearance: none; -webkit-appearance: none;
 }
-.tui-input::placeholder { color: color-mix(in srgb, currentColor 50%, transparent); }
-.tui-input:hover, .tui-select:hover { border-color: color-mix(in srgb, var(--tui-field-border) 40%, var(--tui-field-focus)); }
-.tui-input:focus-visible, .tui-select:focus-visible { border-color: var(--tui-field-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tui-field-focus) 25%, transparent); }
-.tui-input:disabled, .tui-select:disabled { opacity: 0.5; cursor: not-allowed; }
-.tui-input[aria-invalid="true"] { border-color: var(--tui-draw-invalid, #dc2626); }
-.tui-select {
+.tuimap-input::placeholder { color: color-mix(in srgb, currentColor 50%, transparent); }
+.tuimap-input:hover, .tuimap-select:hover { border-color: color-mix(in srgb, var(--tuimap-field-border) 40%, var(--tuimap-field-focus)); }
+.tuimap-input:focus-visible, .tuimap-select:focus-visible { border-color: var(--tuimap-field-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tuimap-field-focus) 25%, transparent); }
+.tuimap-input:disabled, .tuimap-select:disabled { opacity: 0.5; cursor: not-allowed; }
+.tuimap-input[aria-invalid="true"] { border-color: var(--tuimap-draw-invalid, #dc2626); }
+.tuimap-select {
   padding-right: 32px; cursor: pointer; text-overflow: ellipsis;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center;
 }
-.tui-select option { background: var(--tui-field-bg); color: var(--tui-map-text, inherit); }
+.tuimap-select option { background: var(--tuimap-field-bg); color: var(--tuimap-map-text, inherit); }
 
 /* ---------- India map (@tantuui/maps/india). Every value below can be set from your CSS, or with the layer's `theme` option. */
-.tui-map {
-  --tui-india-fill: #e0e7ff;
-  --tui-india-fill-opacity: 1;
-  --tui-india-no-data: #e5e7eb;
-  --tui-india-hover-opacity: 0.75;
-  --tui-india-state-stroke: #334155;
-  --tui-india-state-width: 1.4px;
-  --tui-india-district-stroke: #64748b;
-  --tui-india-district-width: 0.6px;
-  --tui-india-pincode-stroke: #94a3b8;
-  --tui-india-pincode-width: 0.5px;
-  --tui-india-selected: var(--tui-map-primary);
-  --tui-india-selected-width: 3px;
-  --tui-india-disputed-fill: #cbd5e1;
-  --tui-india-disputed-stroke: #94a3b8;
-  --tui-india-label: #1e293b;
-  --tui-india-label-halo: rgba(255, 255, 255, 0.9);
-  --tui-india-label-font: system-ui, sans-serif;
-  --tui-india-state-label-weight: 800;
-  --tui-india-district-label-weight: 500;
-  --tui-india-radius: 12px;
-  --tui-india-border: transparent;
-  --tui-india-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+.tuimap-map {
+  --tuimap-india-fill: #e0e7ff;
+  --tuimap-india-fill-opacity: 1;
+  --tuimap-india-no-data: #e5e7eb;
+  --tuimap-india-hover-opacity: 0.75;
+  --tuimap-india-state-stroke: #334155;
+  --tuimap-india-state-width: 1.4px;
+  --tuimap-india-district-stroke: #64748b;
+  --tuimap-india-district-width: 0.6px;
+  --tuimap-india-pincode-stroke: #94a3b8;
+  --tuimap-india-pincode-width: 0.5px;
+  --tuimap-india-selected: var(--tuimap-map-primary);
+  --tuimap-india-selected-width: 3px;
+  --tuimap-india-disputed-fill: #cbd5e1;
+  --tuimap-india-disputed-stroke: #94a3b8;
+  --tuimap-india-label: #1e293b;
+  --tuimap-india-label-halo: rgba(255, 255, 255, 0.9);
+  --tuimap-india-label-font: system-ui, sans-serif;
+  --tuimap-india-state-label-weight: 800;
+  --tuimap-india-district-label-weight: 500;
+  --tuimap-india-radius: 12px;
+  --tuimap-india-border: transparent;
+  --tuimap-india-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
 }
-.tui-map[data-theme="dark"] { --tui-india-state-stroke: #cbd5e1; --tui-india-district-stroke: #94a3b8; --tui-india-pincode-stroke: #64748b; --tui-india-label: #f1f5f9; --tui-india-label-halo: rgba(15, 23, 42, 0.85); --tui-india-fill: #1e293b; --tui-india-no-data: #1f2937; --tui-india-disputed-fill: #334155; --tui-india-disputed-stroke: #64748b; --tui-india-selected: #fbbf24; }
+.tuimap-map[data-theme="dark"] { --tuimap-india-state-stroke: #cbd5e1; --tuimap-india-district-stroke: #94a3b8; --tuimap-india-pincode-stroke: #64748b; --tuimap-india-label: #f1f5f9; --tuimap-india-label-halo: rgba(15, 23, 42, 0.85); --tuimap-india-fill: #1e293b; --tuimap-india-no-data: #1f2937; --tuimap-india-disputed-fill: #334155; --tuimap-india-disputed-stroke: #64748b; --tuimap-india-selected: #fbbf24; }
 /* Regions. No filters or shadows on SVG shapes: a filter is clipped to the shape's box and shows as a rectangle. */
-.tui-india-state .tui-path, .tui-india-district .tui-path, .tui-india-pincode .tui-path { fill: var(--tui-india-fill); fill-opacity: var(--tui-india-fill-opacity); stroke-opacity: 1; stroke-linejoin: round; transition: fill 0.3s, fill-opacity 0.2s; }
-.tui-india-state .tui-path { stroke: var(--tui-india-state-stroke); stroke-width: var(--tui-india-state-width); }
-.tui-india-district .tui-path { stroke: var(--tui-india-district-stroke); stroke-width: var(--tui-india-district-width); }
-.tui-india-pincode .tui-path { stroke: var(--tui-india-pincode-stroke); stroke-width: var(--tui-india-pincode-width); }
-.tui-india .tui-india-state:hover .tui-path, .tui-india .tui-india-district:hover .tui-path, .tui-india .tui-india-pincode:hover .tui-path { fill-opacity: var(--tui-india-hover-opacity); }
-.tui-india-state, .tui-india-district, .tui-india-pincode { outline: none; }
-.tui-india-disputed .tui-path { fill: var(--tui-india-disputed-fill); fill-opacity: 1; stroke: var(--tui-india-disputed-stroke); stroke-width: 0.6px; stroke-dasharray: 3 2; pointer-events: none; }
+.tuimap-india-state .tuimap-path, .tuimap-india-district .tuimap-path, .tuimap-india-pincode .tuimap-path { fill: var(--tuimap-india-fill); fill-opacity: var(--tuimap-india-fill-opacity); stroke-opacity: 1; stroke-linejoin: round; transition: fill 0.3s, fill-opacity 0.2s; }
+.tuimap-india-state .tuimap-path { stroke: var(--tuimap-india-state-stroke); stroke-width: var(--tuimap-india-state-width); }
+.tuimap-india-district .tuimap-path { stroke: var(--tuimap-india-district-stroke); stroke-width: var(--tuimap-india-district-width); }
+.tuimap-india-pincode .tuimap-path { stroke: var(--tuimap-india-pincode-stroke); stroke-width: var(--tuimap-india-pincode-width); }
+.tuimap-india .tuimap-india-state:hover .tuimap-path, .tuimap-india .tuimap-india-district:hover .tuimap-path, .tuimap-india .tuimap-india-pincode:hover .tuimap-path { fill-opacity: var(--tuimap-india-hover-opacity); }
+.tuimap-india-state, .tuimap-india-district, .tuimap-india-pincode { outline: none; }
+.tuimap-india-disputed .tuimap-path { fill: var(--tuimap-india-disputed-fill); fill-opacity: 1; stroke: var(--tuimap-india-disputed-stroke); stroke-width: 0.6px; stroke-dasharray: 3 2; pointer-events: none; }
 /* Levels: states, then districts (states keep only their border), then pincodes */
-.tui-india-state, .tui-india-district { transition: opacity 0.25s; }
-.tui-india--districts .tui-india-state, .tui-india--pincodes .tui-india-state { pointer-events: none !important; }
-.tui-india--districts .tui-india-state .tui-path, .tui-india--pincodes .tui-india-state .tui-path { fill-opacity: 0 !important; stroke-width: calc(var(--tui-india-state-width) * 1.3); }
-.tui-india--states .tui-india-district { opacity: 0; visibility: hidden; pointer-events: none !important; }
-.tui-india--pincodes .tui-india-district .tui-path { fill-opacity: 0 !important; }
-.tui-india--pincodes .tui-india-district { pointer-events: none !important; }
-.tui-india:not(.tui-india--pincodes) .tui-india-pincode { visibility: hidden; pointer-events: none !important; }
+.tuimap-india-state, .tuimap-india-district { transition: opacity 0.25s; }
+.tuimap-india--districts .tuimap-india-state, .tuimap-india--pincodes .tuimap-india-state { pointer-events: none !important; }
+.tuimap-india--districts .tuimap-india-state .tuimap-path, .tuimap-india--pincodes .tuimap-india-state .tuimap-path { fill-opacity: 0 !important; stroke-width: calc(var(--tuimap-india-state-width) * 1.3); }
+.tuimap-india--states .tuimap-india-district { opacity: 0; visibility: hidden; pointer-events: none !important; }
+.tuimap-india--pincodes .tuimap-india-district .tuimap-path { fill-opacity: 0 !important; }
+.tuimap-india--pincodes .tuimap-india-district { pointer-events: none !important; }
+.tuimap-india:not(.tuimap-india--pincodes) .tuimap-india-pincode { visibility: hidden; pointer-events: none !important; }
 /* Selection: only the border of the region, nothing inside it */
-.tui-india-selected .tui-path { fill: none !important; fill-opacity: 0 !important; stroke: var(--tui-india-selected); stroke-width: var(--tui-india-selected-width); stroke-opacity: 1; stroke-linejoin: round; pointer-events: none; }
+.tuimap-india-selected .tuimap-path { fill: none !important; fill-opacity: 0 !important; stroke: var(--tuimap-india-selected); stroke-width: var(--tuimap-india-selected-width); stroke-opacity: 1; stroke-linejoin: round; pointer-events: none; }
 /* Names */
-.tui-india-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font: 600 12px/1 var(--tui-india-label-font); }
-.tui-india-label { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 50% 50%; color: var(--tui-india-label); font-weight: var(--tui-india-label-weight, var(--tui-india-district-label-weight)); text-shadow: 0 0 3px var(--tui-india-label-halo), 0 0 3px var(--tui-india-label-halo), 0 0 2px var(--tui-india-label-halo); will-change: transform; }
-.tui-india-label[hidden] { display: none; }
-.tui-india-label--state { font-weight: var(--tui-india-label-weight, var(--tui-india-state-label-weight)); letter-spacing: 0.06em; text-transform: uppercase; }
-.tui-india-labels--plain .tui-india-label--state { letter-spacing: 0; text-transform: none; }
-.tui-india-label--pincode { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tuimap-india-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font: 600 12px/1 var(--tuimap-india-label-font); }
+.tuimap-india-label { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 50% 50%; color: var(--tuimap-india-label); font-weight: var(--tuimap-india-label-weight, var(--tuimap-india-district-label-weight)); text-shadow: 0 0 3px var(--tuimap-india-label-halo), 0 0 3px var(--tuimap-india-label-halo), 0 0 2px var(--tuimap-india-label-halo); will-change: transform; }
+.tuimap-india-label[hidden] { display: none; }
+.tuimap-india-label--state { font-weight: var(--tuimap-india-label-weight, var(--tuimap-india-state-label-weight)); letter-spacing: 0.06em; text-transform: uppercase; }
+.tuimap-india-labels--plain .tuimap-india-label--state { letter-spacing: 0; text-transform: none; }
+.tuimap-india-label--pincode { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Tooltip, popup card, panel, search: shared look, all variables */
-.tui-india-tip { position: absolute; left: 0; top: 0; z-index: 26; max-width: var(--tui-india-tip-max-width, 280px); padding: var(--tui-india-tip-padding, 8px 11px); border-radius: var(--tui-india-tip-radius, calc(var(--tui-india-radius) * 0.7)); background: var(--tui-india-tip-bg, var(--tui-map-surface)); color: var(--tui-india-tip-color, var(--tui-map-text)); border: 1px solid var(--tui-india-border); box-shadow: var(--tui-india-shadow); font: 13px/1.35 system-ui, sans-serif; pointer-events: none; will-change: transform; }
-.tui-india-tip[hidden] { display: none; }
-.tui-india-card { display: grid; gap: 2px; min-width: 120px; }
-.tui-india-card-title { font-weight: 700; font-size: 14px; }
-.tui-india-card-sub { opacity: 0.65; font-size: 12px; }
-.tui-india-card-value { display: flex; justify-content: space-between; gap: 14px; margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); font-size: 12px; font-variant-numeric: tabular-nums; }
-.tui-india-card-row { margin-top: 4px; font-size: 12px; opacity: 0.8; }
-.tui-india-panel { display: flex; flex-direction: column; gap: 8px; min-width: 190px; max-width: 280px; padding: var(--tui-india-panel-padding, 10px 12px); border-radius: var(--tui-india-radius); background: var(--tui-india-panel-bg, var(--tui-map-surface)); color: var(--tui-map-text); border: 1px solid var(--tui-india-border); box-shadow: var(--tui-india-shadow); font: 13px/1.3 system-ui, sans-serif; }
-.tui-india-panel[hidden] { display: none; }
-.tui-india-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-weight: 600; }
-.tui-india-crumbs button { padding: 2px 6px; margin: 0 -2px; border: 0; border-radius: 6px; background: transparent; color: var(--tui-map-primary); font: inherit; cursor: pointer; }
-.tui-india-crumbs button:hover { background: color-mix(in srgb, var(--tui-map-primary) 12%, transparent); }
-.tui-india-crumbs i { opacity: 0.45; font-style: normal; }
-.tui-india-facts { opacity: 0.75; font-size: 12px; font-variant-numeric: tabular-nums; }
-.tui-india-legend-title { margin-bottom: 4px; font-size: 12px; font-weight: 600; }
-.tui-india-legend-bar { height: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
-.tui-india-legend-labels { display: flex; justify-content: space-between; margin-top: 3px; font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; }
-.tui-india-search { position: relative; width: min(300px, calc(100vw - 100px)); }
-.tui-map .tui-india-search-input { width: 100%; height: 40px; padding: 0 14px; border-radius: var(--tui-india-radius); background-color: var(--tui-india-panel-bg, var(--tui-map-surface)); color: var(--tui-map-text); border: 1px solid var(--tui-india-border); box-shadow: var(--tui-india-shadow); font-size: 14px; }
-.tui-india-search-list { list-style: none; margin: 6px 0 0; padding: 4px; max-height: 300px; overflow: auto; border-radius: var(--tui-india-radius); background: var(--tui-india-panel-bg, var(--tui-map-surface)); color: var(--tui-map-text); border: 1px solid var(--tui-india-border); box-shadow: var(--tui-india-shadow); }
-.tui-india-search-list[hidden] { display: none; }
-.tui-india-search-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 10px; border-radius: calc(var(--tui-india-radius) * 0.6); cursor: pointer; }
-.tui-india-search-list li.on, .tui-india-search-list li:hover { background: color-mix(in srgb, var(--tui-map-primary) 14%, transparent); }
-.tui-india-search-list small { opacity: 0.65; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tuimap-india-tip { position: absolute; left: 0; top: 0; z-index: 26; max-width: var(--tuimap-india-tip-max-width, 280px); padding: var(--tuimap-india-tip-padding, 8px 11px); border-radius: var(--tuimap-india-tip-radius, calc(var(--tuimap-india-radius) * 0.7)); background: var(--tuimap-india-tip-bg, var(--tuimap-map-surface)); color: var(--tuimap-india-tip-color, var(--tuimap-map-text)); border: 1px solid var(--tuimap-india-border); box-shadow: var(--tuimap-india-shadow); font: 13px/1.35 system-ui, sans-serif; pointer-events: none; will-change: transform; }
+.tuimap-india-tip[hidden] { display: none; }
+.tuimap-india-card { display: grid; gap: 2px; min-width: 120px; }
+.tuimap-india-card-title { font-weight: 700; font-size: 14px; }
+.tuimap-india-card-sub { opacity: 0.65; font-size: 12px; }
+.tuimap-india-card-value { display: flex; justify-content: space-between; gap: 14px; margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tuimap-india-card-row { margin-top: 4px; font-size: 12px; opacity: 0.8; }
+.tuimap-india-panel { display: flex; flex-direction: column; gap: 8px; min-width: 190px; max-width: 280px; padding: var(--tuimap-india-panel-padding, 10px 12px); border-radius: var(--tuimap-india-radius); background: var(--tuimap-india-panel-bg, var(--tuimap-map-surface)); color: var(--tuimap-map-text); border: 1px solid var(--tuimap-india-border); box-shadow: var(--tuimap-india-shadow); font: 13px/1.3 system-ui, sans-serif; }
+.tuimap-india-panel[hidden] { display: none; }
+.tuimap-india-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-weight: 600; }
+.tuimap-india-crumbs button { padding: 2px 6px; margin: 0 -2px; border: 0; border-radius: 6px; background: transparent; color: var(--tuimap-map-primary); font: inherit; cursor: pointer; }
+.tuimap-india-crumbs button:hover { background: color-mix(in srgb, var(--tuimap-map-primary) 12%, transparent); }
+.tuimap-india-crumbs i { opacity: 0.45; font-style: normal; }
+.tuimap-india-facts { opacity: 0.75; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tuimap-india-legend-title { margin-bottom: 4px; font-size: 12px; font-weight: 600; }
+.tuimap-india-legend-bar { height: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.tuimap-india-legend-labels { display: flex; justify-content: space-between; margin-top: 3px; font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.tuimap-india-search { position: relative; width: min(300px, calc(100vw - 100px)); }
+.tuimap-map .tuimap-india-search-input { width: 100%; height: 40px; padding: 0 14px; border-radius: var(--tuimap-india-radius); background-color: var(--tuimap-india-panel-bg, var(--tuimap-map-surface)); color: var(--tuimap-map-text); border: 1px solid var(--tuimap-india-border); box-shadow: var(--tuimap-india-shadow); font-size: 14px; }
+.tuimap-india-search-list { list-style: none; margin: 6px 0 0; padding: 4px; max-height: 300px; overflow: auto; border-radius: var(--tuimap-india-radius); background: var(--tuimap-india-panel-bg, var(--tuimap-map-surface)); color: var(--tuimap-map-text); border: 1px solid var(--tuimap-india-border); box-shadow: var(--tuimap-india-shadow); }
+.tuimap-india-search-list[hidden] { display: none; }
+.tuimap-india-search-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 10px; border-radius: calc(var(--tuimap-india-radius) * 0.6); cursor: pointer; }
+.tuimap-india-search-list li.on, .tuimap-india-search-list li:hover { background: color-mix(in srgb, var(--tuimap-map-primary) 14%, transparent); }
+.tuimap-india-search-list small { opacity: 0.65; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Hidden controls keep their slot (an empty space) unless data-hidden="gone", so showing or hiding one never moves another */
-.tui-ctrl[data-hidden="space"] { visibility: hidden; pointer-events: none !important; }
-.tui-ctrl[data-hidden="gone"] { display: none; }
+.tuimap-ctrl[data-hidden="space"] { visibility: hidden; pointer-events: none !important; }
+.tuimap-ctrl[data-hidden="gone"] { display: none; }
 
 /* Extra borders at every level (the `borders` option): districts on the state map, pincode areas on the state and district maps */
-.tui-india--district-borders.tui-india--states .tui-india-district { opacity: 1; visibility: visible; pointer-events: none !important; }
-.tui-india--district-borders.tui-india--states .tui-india-district .tui-path { fill-opacity: 0 !important; }
-.tui-india--pin-lines:not(.tui-india--pincodes) .tui-india-pincode { visibility: visible; pointer-events: none !important; }
-.tui-india--pin-lines:not(.tui-india--pincodes) .tui-india-pincode .tui-path { fill-opacity: 0 !important; }
-.tui-india-picker { display: flex; flex-direction: column; gap: 6px; width: min(300px, calc(100vw - 100px)); }
-.tui-map .tui-india-picker .tui-select { width: 100%; height: 38px; border-radius: var(--tui-india-radius); background-color: var(--tui-india-panel-bg, var(--tui-map-surface)); color: var(--tui-map-text); border: 1px solid var(--tui-india-border); box-shadow: var(--tui-india-shadow); }
-.tui-map .tui-india-picker .tui-select:disabled { opacity: 0.55; }
+.tuimap-india--district-borders.tuimap-india--states .tuimap-india-district { opacity: 1; visibility: visible; pointer-events: none !important; }
+.tuimap-india--district-borders.tuimap-india--states .tuimap-india-district .tuimap-path { fill-opacity: 0 !important; }
+.tuimap-india--pin-lines:not(.tuimap-india--pincodes) .tuimap-india-pincode { visibility: visible; pointer-events: none !important; }
+.tuimap-india--pin-lines:not(.tuimap-india--pincodes) .tuimap-india-pincode .tuimap-path { fill-opacity: 0 !important; }
+.tuimap-india-picker { display: flex; flex-direction: column; gap: 6px; width: min(300px, calc(100vw - 100px)); }
+.tuimap-map .tuimap-india-picker .tuimap-select { width: 100%; height: 38px; border-radius: var(--tuimap-india-radius); background-color: var(--tuimap-india-panel-bg, var(--tuimap-map-surface)); color: var(--tuimap-map-text); border: 1px solid var(--tuimap-india-border); box-shadow: var(--tuimap-india-shadow); }
+.tuimap-map .tuimap-india-picker .tuimap-select:disabled { opacity: 0.55; }
 
 /* Directions panel. It can sit in your own sidebar (outside the map element), so every value has a fallback and can be set on the panel itself:
-   --tui-dir-accent, --tui-dir-border, --tui-dir-text, --tui-dir-bg, --tui-dir-radius, --tui-dir-hover */
-.tui-dir {
-  --_accent: var(--tui-dir-accent, var(--tui-map-primary, #2563eb)); --_border: var(--tui-dir-border, var(--tui-map-border, rgba(100, 116, 139, 0.45)));
-  --_text: var(--tui-dir-text, var(--tui-map-text, #1f2937)); --_bg: var(--tui-dir-bg, var(--tui-map-surface, #fff)); --_radius: var(--tui-dir-radius, 8px);
-  --_hover: var(--tui-dir-hover, color-mix(in srgb, var(--_accent) 12%, transparent));
-  display: flex; flex-direction: column; gap: 8px; width: min(320px, calc(100vw - 100px)); padding: 10px 12px; border-radius: var(--tui-india-radius, 12px);
+   --tuimap-dir-accent, --tuimap-dir-border, --tuimap-dir-text, --tuimap-dir-bg, --tuimap-dir-radius, --tuimap-dir-hover */
+.tuimap-dir {
+  --_accent: var(--tuimap-dir-accent, var(--tuimap-map-primary, #2563eb)); --_border: var(--tuimap-dir-border, var(--tuimap-map-border, rgba(100, 116, 139, 0.45)));
+  --_text: var(--tuimap-dir-text, var(--tuimap-map-text, #1f2937)); --_bg: var(--tuimap-dir-bg, var(--tuimap-map-surface, #fff)); --_radius: var(--tuimap-dir-radius, 8px);
+  --_hover: var(--tuimap-dir-hover, color-mix(in srgb, var(--_accent) 12%, transparent));
+  display: flex; flex-direction: column; gap: 8px; width: min(320px, calc(100vw - 100px)); padding: 10px 12px; border-radius: var(--tuimap-india-radius, 12px);
   background: var(--_bg); color: var(--_text); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28); font: 13px/1.35 system-ui, sans-serif;
 }
-.tui-dir-head { font-weight: 700; font-size: 14px; }
-.tui-dir-row, .tui-dir-modes { display: flex; flex-wrap: wrap; gap: 6px; }
-.tui-dir-btn {
+.tuimap-dir-head { font-weight: 700; font-size: 14px; }
+.tuimap-dir-row, .tuimap-dir-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.tuimap-dir-btn {
   padding: 6px 11px; border: 1px solid var(--_border); border-radius: var(--_radius); background: transparent; color: inherit; font: inherit; font-weight: 500; line-height: 1.2; cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
 }
-.tui-dir-btn:hover:not(:disabled) { background: var(--_hover); border-color: color-mix(in srgb, var(--_accent) 55%, var(--_border)); }
-.tui-dir-btn:active:not(:disabled) { transform: scale(0.97); }
-.tui-dir-btn:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
-.tui-dir-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.tui-dir-btn.on, .tui-dir-btn[aria-pressed="true"] { background: var(--_accent); border-color: var(--_accent); color: #fff; }
-.tui-dir-btn.on:hover:not(:disabled), .tui-dir-btn[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--_accent) 88%, #000); border-color: color-mix(in srgb, var(--_accent) 88%, #000); }
-.tui-dir-danger { color: #dc2626; }
-.tui-dir-danger:hover:not(:disabled) { background: color-mix(in srgb, #dc2626 12%, transparent); border-color: #dc2626; }
-.tui-dir-modes { gap: 0; }
-.tui-dir-modes .tui-dir-btn { border-radius: 0; margin-left: -1px; }
-.tui-dir-modes .tui-dir-btn:first-child { border-radius: var(--_radius) 0 0 var(--_radius); margin-left: 0; }
-.tui-dir-modes .tui-dir-btn:last-child { border-radius: 0 var(--_radius) var(--_radius) 0; }
-.tui-dir-modes .tui-dir-btn:hover:not(:disabled), .tui-dir-modes .tui-dir-btn:focus-visible, .tui-dir-modes .tui-dir-btn[aria-pressed="true"] { position: relative; z-index: 1; }
-.tui-dir-points { font-size: 12px; opacity: 0.75; }
-.tui-dir-summary[hidden], .tui-dir-steps[hidden] { display: none; }
-.tui-dir-steps { margin: 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; display: flex; flex-direction: column; gap: 2px; counter-reset: s; }
-.tui-dir-steps li { counter-increment: s; display: flex; justify-content: space-between; gap: 10px; padding: 5px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px; transition: background-color 0.12s; }
-.tui-dir-steps li::before { content: counter(s); opacity: 0.5; min-width: 1.4em; }
-.tui-dir-steps li span { flex: 1; } .tui-dir-steps small { opacity: 0.6; font-variant-numeric: tabular-nums; }
-.tui-dir-steps li:hover { background: var(--_hover); }
-.tui-dir--embedded { width: 100%; padding: 0; box-shadow: none; background: transparent; border-radius: 0; }
+.tuimap-dir-btn:hover:not(:disabled) { background: var(--_hover); border-color: color-mix(in srgb, var(--_accent) 55%, var(--_border)); }
+.tuimap-dir-btn:active:not(:disabled) { transform: scale(0.97); }
+.tuimap-dir-btn:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+.tuimap-dir-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tuimap-dir-btn.on, .tuimap-dir-btn[aria-pressed="true"] { background: var(--_accent); border-color: var(--_accent); color: #fff; }
+.tuimap-dir-btn.on:hover:not(:disabled), .tuimap-dir-btn[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--_accent) 88%, #000); border-color: color-mix(in srgb, var(--_accent) 88%, #000); }
+.tuimap-dir-danger { color: #dc2626; }
+.tuimap-dir-danger:hover:not(:disabled) { background: color-mix(in srgb, #dc2626 12%, transparent); border-color: #dc2626; }
+.tuimap-dir-modes { gap: 0; }
+.tuimap-dir-modes .tuimap-dir-btn { border-radius: 0; margin-left: -1px; }
+.tuimap-dir-modes .tuimap-dir-btn:first-child { border-radius: var(--_radius) 0 0 var(--_radius); margin-left: 0; }
+.tuimap-dir-modes .tuimap-dir-btn:last-child { border-radius: 0 var(--_radius) var(--_radius) 0; }
+.tuimap-dir-modes .tuimap-dir-btn:hover:not(:disabled), .tuimap-dir-modes .tuimap-dir-btn:focus-visible, .tuimap-dir-modes .tuimap-dir-btn[aria-pressed="true"] { position: relative; z-index: 1; }
+.tuimap-dir-points { font-size: 12px; opacity: 0.75; }
+.tuimap-dir-summary[hidden], .tuimap-dir-steps[hidden] { display: none; }
+.tuimap-dir-steps { margin: 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; display: flex; flex-direction: column; gap: 2px; counter-reset: s; }
+.tuimap-dir-steps li { counter-increment: s; display: flex; justify-content: space-between; gap: 10px; padding: 5px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px; transition: background-color 0.12s; }
+.tuimap-dir-steps li::before { content: counter(s); opacity: 0.5; min-width: 1.4em; }
+.tuimap-dir-steps li span { flex: 1; } .tuimap-dir-steps small { opacity: 0.6; font-variant-numeric: tabular-nums; }
+.tuimap-dir-steps li:hover { background: var(--_hover); }
+.tuimap-dir--embedded { width: 100%; padding: 0; box-shadow: none; background: transparent; border-radius: 0; }
 
 /* Buttons on the map: one set of states for all of them (hover tint, press, keyboard focus) */
-.tui-ctrl-button { transition: background-color 0.15s, transform 0.1s, box-shadow 0.15s; }
-.tui-ctrl-button:hover:not(:disabled) { background: color-mix(in srgb, var(--tui-map-primary) 10%, var(--tui-map-surface)); filter: none; }
-.tui-ctrl-button:disabled { opacity: 0.45; cursor: not-allowed; }
-.tui-search-go, .tui-search-clear, .tui-popup-close, .tui-basemap-item, .tui-menu-item, .tui-india-crumbs button, .tui-tool { transition: background-color 0.15s, opacity 0.15s, transform 0.1s; }
-.tui-search-go:active, .tui-search-clear:active, .tui-popup-close:active, .tui-india-crumbs button:active { transform: scale(0.94); }
-.tui-search-go:focus-visible, .tui-search-clear:focus-visible, .tui-popup-close:focus-visible, .tui-basemap-item:focus-visible, .tui-menu-item:focus-visible, .tui-india-crumbs button:focus-visible { outline: 2px solid var(--tui-map-primary); outline-offset: 1px; }
-.tui-popup-close { border-radius: 6px; opacity: 0.7; } .tui-popup-close:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
-.tui-search-results li:hover { background: color-mix(in srgb, var(--tui-map-primary) 10%, transparent); }
+.tuimap-ctrl-button { transition: background-color 0.15s, transform 0.1s, box-shadow 0.15s; }
+.tuimap-ctrl-button:hover:not(:disabled) { background: color-mix(in srgb, var(--tuimap-map-primary) 10%, var(--tuimap-map-surface)); filter: none; }
+.tuimap-ctrl-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.tuimap-search-go, .tuimap-search-clear, .tuimap-popup-close, .tuimap-basemap-item, .tuimap-menu-item, .tuimap-india-crumbs button, .tuimap-tool { transition: background-color 0.15s, opacity 0.15s, transform 0.1s; }
+.tuimap-search-go:active, .tuimap-search-clear:active, .tuimap-popup-close:active, .tuimap-india-crumbs button:active { transform: scale(0.94); }
+.tuimap-search-go:focus-visible, .tuimap-search-clear:focus-visible, .tuimap-popup-close:focus-visible, .tuimap-basemap-item:focus-visible, .tuimap-menu-item:focus-visible, .tuimap-india-crumbs button:focus-visible { outline: 2px solid var(--tuimap-map-primary); outline-offset: 1px; }
+.tuimap-popup-close { border-radius: 6px; opacity: 0.7; } .tuimap-popup-close:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+.tuimap-search-results li:hover { background: color-mix(in srgb, var(--tuimap-map-primary) 10%, transparent); }
 
 /* While the pointer is on a point or cluster, the shapes under it do not react (the point layer sets this class) */
-.tui-over-point .tui-vector-pane g { pointer-events: none !important; }
+.tuimap-over-point .tuimap-vector-pane g { pointer-events: none !important; }

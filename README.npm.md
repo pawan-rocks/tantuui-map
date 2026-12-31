@@ -186,7 +186,7 @@ On a map you already have: `createIndiaLayer(map, options)`. In a framework: `<T
 <script type="module">
   import { defineIndiaElement } from "@tantuui/maps/india";
   defineIndiaElement();
-  document.querySelector("tui-india-map").data = { states: { Kerala: 12 } };
+  document.querySelector("tuimap-india-map").data = { states: { Kerala: 12 } };
 </script>
 ```
 
@@ -200,13 +200,13 @@ Everything visual is a CSS variable on the map element or a parent. A few exampl
 
 ```css
 .my-map {
-  --tui-map-primary: #4f46e5;       /* controls, selection */
-  --tui-shape-stroke: #16a34a;      /* polygons and lines */
-  --tui-shape-fill-opacity: 0.25;
-  --tui-popup-radius: 14px;         /* popups */
-  --tui-tooltip-bg: #111827;        /* tooltips */
-  --tui-india-district-stroke: #94a3b8;
-  --tui-india-radius: 16px;         /* cards, search box, dropdowns */
+  --tuimap-map-primary: #4f46e5;       /* controls, selection */
+  --tuimap-shape-stroke: #16a34a;      /* polygons and lines */
+  --tuimap-shape-fill-opacity: 0.25;
+  --tuimap-popup-radius: 14px;         /* popups */
+  --tuimap-tooltip-bg: #111827;        /* tooltips */
+  --tuimap-india-district-stroke: #94a3b8;
+  --tuimap-india-radius: 16px;         /* cards, search box, dropdowns */
 }
 ```
 
@@ -425,6 +425,8 @@ All controls share the six corner positions and fixed slots; `setVisible(visible
 | `zoom?` | `number` | Zoom used for a place without a bounding box (default 16) |
 | `suggest?` | `false \| { minChars?: number; delayMs?: number }` | Search while typing. Off by default: the public OpenStreetMap geocoder forbids type-ahead use. Turn it on for geocoders that allow it, e.g. `{ minChars: 3, delayMs: 300 }`. |
 | `language?` | `string` | Preferred language of the results (a language code such as "en"). |
+| `input?` | `HTMLInputElement` | Your own text box, for example the input from your design system. The control adds its listeners and its accessibility attributes to it (and a placeholder, unless it already has one), and keeps your classes and styles. Default: the built-in `tuimap-input` look. |
+| `className?` | `string` | Extra CSS class(es) on the search box, to style it from your own stylesheet. |
 
 **createContextMenu(map, options)**
 
@@ -816,6 +818,7 @@ Search and routing are pluggable: implement `Geocoder` or `Router` for your own 
 |---|---|---|
 | `position?` | `ControlPosition` | Corner of the map (default "top-left"). |
 | `className?` | `string` | Extra CSS class(es) on the dropdowns. |
+| `createSelect?` | `(kind: "state" \| "district") => HTMLSelectElement` | Make the dropdowns yourself, for example with your design system's select. Called twice, with "state" and then "district", and must return a `&lt;select&gt;` element; the layer fills it with options and listens for its `change` event. Default: the built-in `tuimap-select`. |
 
 **pincodes**
 
@@ -1199,7 +1202,7 @@ Events: `ready`, `select`, `click`, `hover`, `levelchange`, `error`
 | `layerError` | `string` | Emits a message when something fails to load. |
 
 
-**Plain HTML** (`defineIndiaElement()` from `@tantuui/maps/india`): `<tui-india-map>` with attributes `level`, `district-zoom`, `theme`, `labels`, `search`, `panel`, `legend`, `tooltip`, `popup`, `zoom-on-click`, `states`, `tiles`, `background`, `pincodes`, `pincodes-url`, `borders-districts`, `borders-pincodes`, `picker`, `interactive`, `restrict`. Boolean attributes: present means true, `"false"` means false. Properties `data` and `options` take objects. Events `tui-ready`, `tui-select`, `tui-click`, `tui-hover`, `tui-levelchange`, `tui-error` carry the payload in `event.detail`.
+**Plain HTML** (`defineIndiaElement()` from `@tantuui/maps/india`): `<tui-india-map>` with attributes `level`, `district-zoom`, `theme`, `labels`, `search`, `panel`, `legend`, `tooltip`, `popup`, `zoom-on-click`, `states`, `tiles`, `background`, `pincodes`, `pincodes-url`, `borders-districts`, `borders-pincodes`, `picker`, `interactive`, `restrict`. Boolean attributes: present means true, `"false"` means false. Properties `data` and `options` take objects. Events `tuimap-ready`, `tuimap-select`, `tuimap-click`, `tuimap-hover`, `tuimap-levelchange`, `tuimap-error` carry the payload in `event.detail`.
 
 
 ### CSS variables
@@ -1210,128 +1213,144 @@ Set these on the map element (or any parent) from your own CSS. Defaults are in 
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-map-primary` | `#2563eb` | Accent color of controls, selection and keyboard focus. |
-| `--tui-map-surface` | `#fff` | Background of controls, popups, tooltips and cards. |
-| `--tui-map-text` | `#1f2937` | Text color on those surfaces. |
-| `--tui-map-border` | `rgba(0, 0, 0, 0.2)` | Border color of small controls. |
-| `--tui-map-radius` | `6px` | Corner radius of small controls. |
-| `--tui-map-shadow` | `0 1px 4px rgba(0, 0, 0, 0.3)` | Shadow of small controls and pins. |
-| `--tui-map-bg` | `#e5e3df` | Background where there are no tiles. `transparent` lets your page show through. |
-| `--tui-shape-stroke` | `var(--tui-map-primary)` | Outline color of polygons, lines, circles and rectangles. |
-| `--tui-shape-fill` | `var(--tui-shape-stroke)` | Fill color of areas. |
-| `--tui-shape-stroke-width` | `3px` | Outline width. |
-| `--tui-shape-stroke-opacity` | `0.9` | Outline opacity. |
-| `--tui-shape-fill-opacity` | `0.2` | Fill opacity. |
-| `--tui-shape-fill-opacity-hover` | `0.32` | Fill opacity under the pointer. |
-| `--tui-route` | `#2563eb` | Color of a route line (set it on the route's element or the map). |
+| `--tuimap-map-primary` | `#2563eb` | Accent color of controls, selection and keyboard focus. |
+| `--tuimap-map-surface` | `#fff` | Background of controls, popups, tooltips and cards. |
+| `--tuimap-map-text` | `#1f2937` | Text color on those surfaces. |
+| `--tuimap-map-border` | `rgba(0, 0, 0, 0.2)` | Border color of small controls. |
+| `--tuimap-map-radius` | `6px` | Corner radius of small controls. |
+| `--tuimap-map-shadow` | `0 1px 4px rgba(0, 0, 0, 0.3)` | Shadow of small controls and pins. |
+| `--tuimap-map-bg` | `#e5e3df` | Background where there are no tiles. `transparent` lets your page show through. |
+| `--tuimap-shape-stroke` | `var(--tuimap-map-primary)` | Outline color of polygons, lines, circles and rectangles. |
+| `--tuimap-shape-fill` | `var(--tuimap-shape-stroke)` | Fill color of areas. |
+| `--tuimap-shape-stroke-width` | `3px` | Outline width. |
+| `--tuimap-shape-stroke-opacity` | `0.9` | Outline opacity. |
+| `--tuimap-shape-fill-opacity` | `0.2` | Fill opacity. |
+| `--tuimap-shape-fill-opacity-hover` | `0.32` | Fill opacity under the pointer. |
+| `--tuimap-route` | `#2563eb` | Color of a route line (set it on the route's element or the map). |
 
 **Drawing**
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-draw-accent` | `var(--tui-map-primary)` | Outline and handles of the selected shape, and the rubber band while drawing. |
-| `--tui-draw-draft-fill` | `color-mix(in srgb, var(--tui-draw-accent) 7%, transparent)` | Fill preview while drawing. `transparent` turns it off. |
-| `--tui-draw-handle-fill` | `#fff` | Fill of the vertex handles. |
-| `--tui-draw-handle-radius` | `6px` | Size of the vertex handles. |
-| `--tui-draw-snap` | `#f59e0b` | Color of the ring that shows where a point will snap. |
-| `--tui-draw-invalid` | `#dc2626` | Color of a shape that is not allowed. |
-| `--tui-draw-warning` | `#d97706` | Color of a shape that is allowed but suspicious (for example a polygon that crosses itself). |
+| `--tuimap-draw-accent` | `var(--tuimap-map-primary)` | Outline and handles of the selected shape, and the rubber band while drawing. |
+| `--tuimap-draw-draft-fill` | `color-mix(in srgb, var(--tuimap-draw-accent) 7%, transparent)` | Fill preview while drawing. `transparent` turns it off. |
+| `--tuimap-draw-handle-fill` | `#fff` | Fill of the vertex handles. |
+| `--tuimap-draw-handle-radius` | `6px` | Size of the vertex handles. |
+| `--tuimap-draw-snap` | `#f59e0b` | Color of the ring that shows where a point will snap. |
+| `--tuimap-draw-invalid` | `#dc2626` | Color of a shape that is not allowed. |
+| `--tuimap-draw-warning` | `#d97706` | Color of a shape that is allowed but suspicious (for example a polygon that crosses itself). |
 
 **Markers, tracking and geofences**
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-pin-color` | `var(--tui-map-primary)` | Color of the default marker pin. |
-| `--tui-vehicle-moving` | `#16a34a` | Color of a moving vehicle. |
-| `--tui-vehicle-idle` | `#f59e0b` | Color of a vehicle that has stopped. |
-| `--tui-vehicle-offline` | `#9ca3af` | Color of a vehicle that stopped reporting. |
-| `--tui-geofence-stroke` | `var(--tui-map-primary)` | Geofence outline. |
-| `--tui-geofence-fill` | `color-mix(in srgb, var(--tui-geofence-stroke) 8%, transparent)` | Geofence fill. |
-| `--tui-geofence-occupied` | `#16a34a` | Geofence color while a vehicle is inside. |
+| `--tuimap-pin-color` | `var(--tuimap-map-primary)` | Color of the default marker pin. |
+| `--tuimap-vehicle-moving` | `#16a34a` | Color of a moving vehicle. |
+| `--tuimap-vehicle-idle` | `#f59e0b` | Color of a vehicle that has stopped. |
+| `--tuimap-vehicle-offline` | `#9ca3af` | Color of a vehicle that stopped reporting. |
+| `--tuimap-geofence-stroke` | `var(--tuimap-map-primary)` | Geofence outline. |
+| `--tuimap-geofence-fill` | `color-mix(in srgb, var(--tuimap-geofence-stroke) 8%, transparent)` | Geofence fill. |
+| `--tuimap-geofence-occupied` | `#16a34a` | Geofence color while a vehicle is inside. |
 
-**Form fields (`.tui-input`, `.tui-select`)**
+**Form fields (`.tuimap-input`, `.tuimap-select`)**
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-field-bg` | `var(--tui-map-surface)` | Background. |
-| `--tui-field-border` | `var(--tui-map-border)` | Border color. |
-| `--tui-field-radius` | `8px` | Corner radius. |
-| `--tui-field-height` | `36px` | Height. |
-| `--tui-field-focus` | `var(--tui-map-primary)` | Focus ring color. |
+| `--tuimap-field-bg` | `var(--tuimap-map-surface)` | Background. |
+| `--tuimap-field-border` | `var(--tuimap-map-border)` | Border color. |
+| `--tuimap-field-radius` | `8px` | Corner radius. |
+| `--tuimap-field-height` | `36px` | Height. |
+| `--tuimap-field-focus` | `var(--tuimap-map-primary)` | Focus ring color. |
 
 **Popup and tooltip**
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-popup-bg` | `var(--tui-map-surface)` | Popup background. |
-| `--tui-popup-color` | `var(--tui-map-text)` | Popup text color. |
-| `--tui-popup-radius` | `10px` | Popup corner radius. |
-| `--tui-popup-border` | `0` | Popup border, for example `2px solid #4f46e5`. |
-| `--tui-popup-shadow` | `0 6px 24px rgba(0, 0, 0, 0.25)` | Popup shadow. |
-| `--tui-popup-padding` | `10px 30px 10px 14px` | Popup padding (the right side leaves room for the close button). |
-| `--tui-popup-max-width` | `280px` | Popup maximum width. |
-| `--tui-tooltip-bg` | `rgba(17, 24, 39, 0.94)` | Marker tooltip background. |
-| `--tui-tooltip-color` | `#fff` | Marker tooltip text color. |
-| `--tui-tooltip-radius` | `7px` | Marker tooltip corner radius. |
-| `--tui-tooltip-padding` | `4px 9px` | Marker tooltip padding. |
-| `--tui-tooltip-size` | `12px` | Marker tooltip font size. |
-| `--tui-tooltip-max-width` | `260px` | Marker tooltip maximum width. |
+| `--tuimap-popup-bg` | `var(--tuimap-map-surface)` | Popup background. |
+| `--tuimap-popup-color` | `var(--tuimap-map-text)` | Popup text color. |
+| `--tuimap-popup-radius` | `10px` | Popup corner radius. |
+| `--tuimap-popup-border` | `0` | Popup border, for example `2px solid #4f46e5`. |
+| `--tuimap-popup-shadow` | `0 6px 24px rgba(0, 0, 0, 0.25)` | Popup shadow. |
+| `--tuimap-popup-padding` | `10px 30px 10px 14px` | Popup padding (the right side leaves room for the close button). |
+| `--tuimap-popup-max-width` | `280px` | Popup maximum width. |
+| `--tuimap-tooltip-bg` | `rgba(17, 24, 39, 0.94)` | Marker tooltip background. |
+| `--tuimap-tooltip-color` | `#fff` | Marker tooltip text color. |
+| `--tuimap-tooltip-radius` | `7px` | Marker tooltip corner radius. |
+| `--tuimap-tooltip-padding` | `4px 9px` | Marker tooltip padding. |
+| `--tuimap-tooltip-size` | `12px` | Marker tooltip font size. |
+| `--tuimap-tooltip-max-width` | `260px` | Marker tooltip maximum width. |
 
 **Directions panel (can be set on the panel itself)**
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-dir-accent` | `var(--tui-map-primary, #2563eb)` | Selected mode, hover and focus color. |
-| `--tui-dir-border` | `var(--tui-map-border, rgba(100, 116, 139, 0.45))` | Button border color. |
-| `--tui-dir-text` | `var(--tui-map-text, #1f2937)` | Text color. |
-| `--tui-dir-bg` | `var(--tui-map-surface, #fff)` | Background. |
-| `--tui-dir-radius` | `8px` | Button corner radius. |
-| `--tui-dir-hover` | `12% of the accent color` | Background of a hovered button or step. |
+| `--tuimap-dir-accent` | `var(--tuimap-map-primary, #2563eb)` | Selected mode, hover and focus color. |
+| `--tuimap-dir-border` | `var(--tuimap-map-border, rgba(100, 116, 139, 0.45))` | Button border color. |
+| `--tuimap-dir-text` | `var(--tuimap-map-text, #1f2937)` | Text color. |
+| `--tuimap-dir-bg` | `var(--tuimap-map-surface, #fff)` | Background. |
+| `--tuimap-dir-radius` | `8px` | Button corner radius. |
+| `--tuimap-dir-hover` | `12% of the accent color` | Background of a hovered button or step. |
 
 **India map (set by the `theme` option, or in your CSS when no theme is given)**
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-india-fill` | `#e0e7ff` | Region fill when there is no chart data. |
-| `--tui-india-fill-opacity` | `1` | Region fill opacity. Below 1 the street map shows through. |
-| `--tui-india-no-data` | `#e5e7eb` | Fill of regions without a value in the chart. |
-| `--tui-india-hover-opacity` | `0.75` | Fill opacity under the pointer. |
-| `--tui-india-state-stroke` | `#334155` | State border color. |
-| `--tui-india-state-width` | `1.4px` | State border width. |
-| `--tui-india-district-stroke` | `#64748b` | District border color. |
-| `--tui-india-district-width` | `0.6px` | District border width. |
-| `--tui-india-pincode-stroke` | `#94a3b8` | Pincode border color. |
-| `--tui-india-pincode-width` | `0.5px` | Pincode border width. |
-| `--tui-india-selected` | `var(--tui-map-primary)` | Border color of the selected region. |
-| `--tui-india-selected-width` | `3px` | Border width of the selected region. |
-| `--tui-india-disputed-fill` | `#cbd5e1` | Fill of strips two states both claim. |
-| `--tui-india-disputed-stroke` | `#94a3b8` | Border of those strips. |
-| `--tui-india-label` | `#1e293b` | Name color. |
-| `--tui-india-label-halo` | `rgba(255, 255, 255, 0.9)` | Outline around names. |
-| `--tui-india-label-font` | `system-ui, sans-serif` | Name font family. |
-| `--tui-india-label-weight` | `(per kind)` | Name font weight for every kind (the `labels.weight` option sets it). |
-| `--tui-india-state-label-weight` | `800` | State name font weight. |
-| `--tui-india-district-label-weight` | `500` | District name font weight. |
-| `--tui-india-radius` | `12px` | Corner radius of the cards, search box, dropdowns and directions panel. |
-| `--tui-india-border` | `transparent` | Border color of those cards. |
-| `--tui-india-shadow` | `0 2px 12px rgba(0, 0, 0, 0.25)` | Shadow of those cards. |
-| `--tui-india-panel-bg` | `var(--tui-map-surface)` | Background of the panel, search box and dropdowns. |
-| `--tui-india-panel-padding` | `10px 12px` | Padding of the panel. |
-| `--tui-india-tip-bg` | `var(--tui-map-surface)` | Tooltip background. |
-| `--tui-india-tip-color` | `var(--tui-map-text)` | Tooltip text color. |
-| `--tui-india-tip-radius` | `70% of --tui-india-radius` | Tooltip corner radius. |
-| `--tui-india-tip-padding` | `8px 11px` | Tooltip padding. |
-| `--tui-india-tip-max-width` | `280px` | Tooltip maximum width. |
+| `--tuimap-india-fill` | `#e0e7ff` | Region fill when there is no chart data. |
+| `--tuimap-india-fill-opacity` | `1` | Region fill opacity. Below 1 the street map shows through. |
+| `--tuimap-india-no-data` | `#e5e7eb` | Fill of regions without a value in the chart. |
+| `--tuimap-india-hover-opacity` | `0.75` | Fill opacity under the pointer. |
+| `--tuimap-india-state-stroke` | `#334155` | State border color. |
+| `--tuimap-india-state-width` | `1.4px` | State border width. |
+| `--tuimap-india-district-stroke` | `#64748b` | District border color. |
+| `--tuimap-india-district-width` | `0.6px` | District border width. |
+| `--tuimap-india-pincode-stroke` | `#94a3b8` | Pincode border color. |
+| `--tuimap-india-pincode-width` | `0.5px` | Pincode border width. |
+| `--tuimap-india-selected` | `var(--tuimap-map-primary)` | Border color of the selected region. |
+| `--tuimap-india-selected-width` | `3px` | Border width of the selected region. |
+| `--tuimap-india-disputed-fill` | `#cbd5e1` | Fill of strips two states both claim. |
+| `--tuimap-india-disputed-stroke` | `#94a3b8` | Border of those strips. |
+| `--tuimap-india-label` | `#1e293b` | Name color. |
+| `--tuimap-india-label-halo` | `rgba(255, 255, 255, 0.9)` | Outline around names. |
+| `--tuimap-india-label-font` | `system-ui, sans-serif` | Name font family. |
+| `--tuimap-india-label-weight` | `(per kind)` | Name font weight for every kind (the `labels.weight` option sets it). |
+| `--tuimap-india-state-label-weight` | `800` | State name font weight. |
+| `--tuimap-india-district-label-weight` | `500` | District name font weight. |
+| `--tuimap-india-radius` | `12px` | Corner radius of the cards, search box, dropdowns and directions panel. |
+| `--tuimap-india-border` | `transparent` | Border color of those cards. |
+| `--tuimap-india-shadow` | `0 2px 12px rgba(0, 0, 0, 0.25)` | Shadow of those cards. |
+| `--tuimap-india-panel-bg` | `var(--tuimap-map-surface)` | Background of the panel, search box and dropdowns. |
+| `--tuimap-india-panel-padding` | `10px 12px` | Padding of the panel. |
+| `--tuimap-india-tip-bg` | `var(--tuimap-map-surface)` | Tooltip background. |
+| `--tuimap-india-tip-color` | `var(--tuimap-map-text)` | Tooltip text color. |
+| `--tuimap-india-tip-radius` | `70% of --tuimap-india-radius` | Tooltip corner radius. |
+| `--tuimap-india-tip-padding` | `8px 11px` | Tooltip padding. |
+| `--tuimap-india-tip-max-width` | `280px` | Tooltip maximum width. |
 
 **Layout**
 
 | Variable | Default | What it does |
 |---|---|---|
-| `--tui-inset-left` | `12px` | Space kept free on the left (for a side panel); controls and the zoom buttons move over. |
-| `--tui-inset-right` | `12px` | Space kept free on the right. |
-| `--tui-inset-top-right` | `12px` | Space kept free at the top of the right corner. |
-| `--tui-toolbar-inset-left` | `0px` | Space on the left that the drawing toolbar keeps clear (for a side panel and the zoom buttons). |
-| `--tui-toolbar-inset-right` | `0px` | Space on the right that the drawing toolbar keeps clear (for search boxes). The toolbar is centered between this and `--tui-toolbar-inset-left`, and its buttons wrap when the space is narrow. |
+| `--tuimap-inset-left` | `12px` | Space kept free on the left (for a side panel); controls and the zoom buttons move over. |
+| `--tuimap-inset-right` | `12px` | Space kept free on the right. |
+| `--tuimap-inset-top-right` | `12px` | Space kept free at the top of the right corner. |
+| `--tuimap-toolbar-inset-left` | `0px` | Space on the left that the drawing toolbar keeps clear (for a side panel and the zoom buttons). |
+| `--tuimap-toolbar-inset-right` | `0px` | Space on the right that the drawing toolbar keeps clear (for search boxes). The toolbar is centered between this and `--tuimap-toolbar-inset-left`, and its buttons wrap when the space is narrow. |
+
+**Drawing toolbar**
+
+| Variable | Default | What it does |
+|---|---|---|
+| `--tuimap-toolbar-bg` | `the map surface color` | Background of the drawing toolbar. |
+| `--tuimap-toolbar-color` | `the map text color` | Text and icon color of the drawing toolbar. |
+| `--tuimap-toolbar-radius` | `14px` | Corner radius of the drawing toolbar. |
+| `--tuimap-toolbar-shadow` | `0 4px 18px rgba(0,0,0,.28)` | Shadow of the drawing toolbar. |
+| `--tuimap-toolbar-gap` | `6px` | Gap between the bar and its hint when the toolbar is at the left or right. |
+| `--tuimap-tool-size` | `36px` | Width and height of a tool button. |
+| `--tuimap-tool-radius` | `10px` | Corner radius of a tool button. |
+| `--tuimap-tool-active-bg` | `the map primary color` | Background of the active tool (and the hover tint). |
+| `--tuimap-tool-active-color` | `#fff` | Icon color of the active tool. |
+| `--tuimap-hint-bg` | `rgba(17,24,39,.82)` | Background of the toolbar hint. |
+| `--tuimap-hint-color` | `#fff` | Text color of the toolbar hint. |
 
 
 <!-- api:end -->

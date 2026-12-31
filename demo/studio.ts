@@ -36,8 +36,8 @@ collapse.onclick = () => {
   const hidden = panel.classList.toggle("collapsed");
   collapse.setAttribute("aria-expanded", String(!hidden));
   collapse.setAttribute("aria-label", hidden ? "Show panel" : "Hide panel");
-  mapEl.style.setProperty("--tui-inset-left", hidden ? "12px" : "396px");
-  mapEl.style.setProperty("--tui-toolbar-inset-left", hidden ? "60px" : "444px");
+  mapEl.style.setProperty("--tuimap-inset-left", hidden ? "12px" : "396px");
+  mapEl.style.setProperty("--tuimap-toolbar-inset-left", hidden ? "60px" : "444px");
 };
 
 // ================================================================ tabs
@@ -98,7 +98,7 @@ let drawing: Drawing;
     const id = drawing.selectedId, f = id ? map.features.get(id) : undefined, s = f && shapeOf(f);
     inspector.hidden = !f || !s;
     if (!f || !s) return;
-    const name = h("input", { class: "tui-input", type: "text", value: nameOf(f), "aria-label": "Shape name" });
+    const name = h("input", { class: "tuimap-input", type: "text", value: nameOf(f), "aria-label": "Shape name" });
     name.onchange = () => { drawing.rename(f.id, name.value); renderList(); };
     const colors = h("div", { class: "colors" }, ...PALETTE.map((c) => { const b = h("button", { type: "button", "aria-label": `Color ${c}`, style: `background:${c}`, "aria-pressed": String(styleOf(f).stroke === c), onclick: () => drawing.setStyle(f.id, { stroke: c, fill: c }) }); return b; }));
     const op = h("input", { type: "range", min: "0", max: "0.8", step: "0.05", value: String(styleOf(f).fillOpacity ?? 0.2), "aria-label": "Fill opacity" });
@@ -124,7 +124,7 @@ let drawing: Drawing;
       const f = map.features.get(id), s = f && shapeOf(f);
       if (!f || !s) continue;
       list.append(h("li", { class: drawing.selection.includes(id) ? "on" : "", onclick: (e: MouseEvent) => drawing.select(id, { additive: e.shiftKey || e.metaKey || e.ctrlKey }) },
-        h("span", { class: "swatch", style: `background:${styleOf(f).stroke ?? "var(--tui-shape-stroke)"}` }),
+        h("span", { class: "swatch", style: `background:${styleOf(f).stroke ?? "var(--tuimap-shape-stroke)"}` }),
         h("div", { class: "grow" }, h("span", { textContent: nameOf(f) }), h("small", { textContent: measure(s).label })),
         h("button", { class: "x", title: "Delete", "aria-label": `Delete ${nameOf(f)}`, onclick: (e: Event) => { e.stopPropagation(); drawing.delete(id); } }, icon("x"))));
     }
@@ -162,22 +162,22 @@ let drawing: Drawing;
   function themingCard() {
     const set = (name: string, value: string) => mapEl.style.setProperty(name, value);
     const colorIn = h("input", { type: "color", value: "#4f46e5", "aria-label": "Shape color" });
-    colorIn.oninput = () => { set("--tui-shape-stroke", colorIn.value); set("--tui-draw-accent", colorIn.value); };
+    colorIn.oninput = () => { set("--tuimap-shape-stroke", colorIn.value); set("--tuimap-draw-accent", colorIn.value); };
     const range = (label: string, name: string, min: number, max: number, step: number, value: number, unit = "") => {
       const input = h("input", { type: "range", min: String(min), max: String(max), step: String(step), value: String(value), "aria-label": label });
       input.oninput = () => set(name, `${input.value}${unit}`);
       return h("label", { class: "row spread" }, h("span", { class: "note", textContent: label }), input);
     };
     const preview = h("input", { type: "checkbox", checked: true });
-    preview.onchange = () => set("--tui-draw-draft-fill", preview.checked ? "color-mix(in srgb, var(--tui-draw-accent) 7%, transparent)" : "transparent");
+    preview.onchange = () => set("--tuimap-draw-draft-fill", preview.checked ? "color-mix(in srgb, var(--tuimap-draw-accent) 7%, transparent)" : "transparent");
     return card("Style with CSS variables",
       h("label", { class: "row spread" }, h("span", { class: "note", textContent: "Shape color" }), colorIn),
-      range("Fill opacity", "--tui-shape-fill-opacity", 0, 0.8, 0.05, 0.2),
-      range("Fill on hover", "--tui-shape-fill-opacity-hover", 0, 0.8, 0.05, 0.32),
-      range("Line width", "--tui-shape-stroke-width", 1, 8, 0.5, 3, "px"),
-      range("Handle size", "--tui-draw-handle-radius", 4, 12, 1, 6, "px"),
+      range("Fill opacity", "--tuimap-shape-fill-opacity", 0, 0.8, 0.05, 0.2),
+      range("Fill on hover", "--tuimap-shape-fill-opacity-hover", 0, 0.8, 0.05, 0.32),
+      range("Line width", "--tuimap-shape-stroke-width", 1, 8, 0.5, 3, "px"),
+      range("Handle size", "--tuimap-draw-handle-radius", 4, 12, 1, 6, "px"),
       sw("Fill preview while drawing", preview),
-      h("p", { class: "note" }, "These are ", h("code", { textContent: "--tui-shape-*" }), " and ", h("code", { textContent: "--tui-draw-*" }), " on the map element. Set them in your own CSS, or give a feature a ", h("code", { textContent: "className" }), " to style it individually."),
+      h("p", { class: "note" }, "These are ", h("code", { textContent: "--tuimap-shape-*" }), " and ", h("code", { textContent: "--tuimap-draw-*" }), " on the map element. Set them in your own CSS, or give a feature a ", h("code", { textContent: "className" }), " to style it individually."),
     );
   }
   drawing.create({ kind: "circle", center: DELHI, radius: 2500 });
@@ -256,7 +256,7 @@ let fleetControl: { toggle(): void; running(): boolean };
   };
   trackLayer.on("select", renderStats);
 
-  const countSel = h("select", { class: "tui-select", "aria-label": "Vehicle count" }, ...[6, 12, 40, 150].map((n) => h("option", { value: String(n), textContent: `${n} vehicles` })));
+  const countSel = h("select", { class: "tuimap-select", "aria-label": "Vehicle count" }, ...[6, 12, 40, 150].map((n) => h("option", { value: String(n), textContent: `${n} vehicles` })));
   countSel.value = "12";
   countSel.onchange = () => { stop(); for (const a of service.list()) service.remove(a.id); rejected = 0; sim.spawn(Number(countSel.value)); warmUp(); renderStats(); trackLayer.fitAll(); run(); };
 
@@ -279,9 +279,9 @@ let fleetControl: { toggle(): void; running(): boolean };
   const replayService = new TrackingService({ staleAfterMs: 0, historyLimit: 0 });
   const replayLayer = new TrackingLayer(map, replayService, { trailLength: 0, labelFor: () => "Replay" });
   void replayLayer;
-  const vehicleSel = h("select", { class: "tui-select", "aria-label": "Vehicle to replay" });
+  const vehicleSel = h("select", { class: "tuimap-select", "aria-label": "Vehicle to replay" });
   const scrub = h("input", { type: "range", min: "0", max: "1000", value: "0", "aria-label": "Replay position" });
-  const speedSel = h("select", { class: "tui-select", "aria-label": "Replay speed" }, ...[1, 4, 16, 60].map((s) => h("option", { value: String(s), textContent: `${s}\u00d7` })));
+  const speedSel = h("select", { class: "tuimap-select", "aria-label": "Replay speed" }, ...[1, 4, 16, 60].map((s) => h("option", { value: String(s), textContent: `${s}\u00d7` })));
   speedSel.value = "16";
   let pb: TrackPlayback | null = null;
   const playBtn = btn("Play", () => {
@@ -335,7 +335,7 @@ let getPointLayer: () => PointLayer | null = () => null;
     return out;
   };
   const q = new URLSearchParams(location.search);
-  const countSel = h("select", { class: "tui-select", "aria-label": "Point count" }, ...[1000, 10000, 50000, 100000, 250000].map((n) => h("option", { value: String(n), textContent: `${n.toLocaleString()} points` })));
+  const countSel = h("select", { class: "tuimap-select", "aria-label": "Point count" }, ...[1000, 10000, 50000, 100000, 250000].map((n) => h("option", { value: String(n), textContent: `${n.toLocaleString()} points` })));
   countSel.value = "10000";
   if (q.get("n")) { countSel.append(h("option", { value: q.get("n")!, textContent: `${Number(q.get("n")).toLocaleString()} points` })); countSel.value = q.get("n")!; }
   let renderer = q.get("renderer") ?? "auto";

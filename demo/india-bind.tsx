@@ -33,7 +33,7 @@ el.addEventListener("tui-select", (e) => pick((e as CustomEvent<IndiaInfo | null
 htmlHost.append(el);
 const applyHtml = () => {
   el.setAttribute("theme", state.theme); el.setAttribute("level", state.level); el.setAttribute("labels", String(state.labels)); el.setAttribute("tooltip", String(state.tooltip)); el.setAttribute("popup", String(state.popup)); el.setAttribute("search", String(state.search));
-  el.style.setProperty("--tui-india-radius", `${state.radius}px`);
+  el.style.setProperty("--tuimap-india-radius", `${state.radius}px`);
 };
 // ---- React
 const reactRoot = createRoot(document.getElementById("react")!);

@@ -23,6 +23,13 @@ export interface SearchControlOptions {
   suggest?: false | { minChars?: number; delayMs?: number };
   /** Preferred language of the results (a language code such as "en"). */
   language?: string;
+  /**
+   * Your own text box, for example the input from your design system. The control adds its listeners and its accessibility attributes to it
+   * (and a placeholder, unless it already has one), and keeps your classes and styles. Default: the built-in `tuimap-input` look.
+   */
+  input?: HTMLInputElement;
+  /** Extra CSS class(es) on the search box, to style it from your own stylesheet. */
+  className?: string;
 }
 
 export interface SearchEvents {
@@ -36,20 +43,20 @@ export function createSearchControl(map: MapController, o: SearchControlOptions)
   const emitter = new Emitter<SearchEvents>();
   const pinId = `search-result-${Math.random().toString(36).slice(2, 7)}`;
   const root = document.createElement("div");
-  root.className = "tui-search";
+  root.className = o.className ? `tuimap-search ${o.className}` : "tuimap-search";
   const form = document.createElement("form");
-  form.className = "tui-search-form"; form.setAttribute("role", "search");
-  const input = document.createElement("input");
-  input.type = "search"; input.className = "tui-search-input"; input.placeholder = o.placeholder ?? "Search places"; input.autocomplete = "off";
+  form.className = "tuimap-search-form"; form.setAttribute("role", "search");
+  const input = o.input ?? document.createElement("input");
+  input.type = "search"; input.classList.add(o.input ? "tuimap-search-input-own" : "tuimap-search-input"); if (!o.input || o.placeholder || !input.placeholder) input.placeholder = o.placeholder ?? "Search places"; input.autocomplete = "off";
   input.setAttribute("role", "combobox"); input.setAttribute("aria-expanded", "false"); input.setAttribute("aria-label", o.placeholder ?? "Search places");
   const submit = document.createElement("button");
-  submit.type = "submit"; submit.className = "tui-search-go"; submit.setAttribute("aria-label", "Search"); submit.append(controlIcon("search"));
+  submit.type = "submit"; submit.className = "tuimap-search-go"; submit.setAttribute("aria-label", "Search"); submit.append(controlIcon("search"));
   const clear = document.createElement("button");
-  clear.type = "button"; clear.className = "tui-search-clear"; clear.setAttribute("aria-label", "Clear search"); clear.hidden = true; clear.append(controlIcon("close"));
+  clear.type = "button"; clear.className = "tuimap-search-clear"; clear.setAttribute("aria-label", "Clear search"); clear.hidden = true; clear.append(controlIcon("close"));
   const list = document.createElement("ul");
-  list.className = "tui-search-results"; list.setAttribute("role", "listbox"); list.hidden = true;
+  list.className = "tuimap-search-results"; list.setAttribute("role", "listbox"); list.hidden = true;
   const status = document.createElement("div");
-  status.className = "tui-search-status"; status.setAttribute("role", "status"); status.hidden = true;
+  status.className = "tuimap-search-status"; status.setAttribute("role", "status"); status.hidden = true;
   form.append(submit, input, clear);
   root.append(form, list, status);
 
@@ -99,7 +106,7 @@ export function createSearchControl(map: MapController, o: SearchControlOptions)
     else map.view.setView(r.position, o.zoom ?? 16, { animate: true });
     if (o.marker !== false) {
       const geometry = { type: "Point" as const, coordinates: [r.position[1], r.position[0]] };
-      if (map.features.get(pinId)) map.features.update(pinId, { geometry }); else map.features.add({ id: pinId, geometry, properties: { className: "tui-search-pin", tooltip: r.label, icon: { color: "#dc2626" } } });
+      if (map.features.get(pinId)) map.features.update(pinId, { geometry }); else map.features.add({ id: pinId, geometry, properties: { className: "tuimap-search-pin", tooltip: r.label, icon: { color: "#dc2626" } } });
       map.features.setPopup(pinId, r.label);
     }
     emitter.emit("select", { result: r });
